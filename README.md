@@ -13,7 +13,7 @@ duelling the other heroes on the board. Somewhere past level 12 waits the Red
 Dragon. Slay it and you win the game.
 
 Players on different BBSes compete on shared InterBBS leaderboards through the
-**A-Net Score Hub** (https://scores.a-net.online), the same hub PUMPKO,
+**A-Net Score Hub** the same hub PUMPKO,
 ANetRACE and ANetCHESS use.
 
 By StingRay of A-Net Online, https://a-net.online
