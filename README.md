@@ -14,7 +14,7 @@ Dragon. Slay it and you win the game.
 
 Players on different BBSes compete on shared InterBBS leaderboards through the
 **A-Net Score Hub** the same hub PUMPKO,
-ANetRACE and ANetCHESS use.
+ANetRACE, ANetCHESS and ANetPRISM use.
 
 By StingRay of A-Net Online, https://a-net.online
 
