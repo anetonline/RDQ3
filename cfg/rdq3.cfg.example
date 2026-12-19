@@ -1,0 +1,28 @@
+# Red Dragon Quest III -- door configuration.
+# Copy this file to cfg/rdq3.cfg and edit it.
+
+# Name of your BBS, shown in the door.
+bbs_name=My BBS
+
+# Forest/dungeon fights each hero gets per day (1-200).
+daily_turns=20
+
+# 1 = ANSI colour and art, 0 = plain text for every caller.
+# (Callers whose terminal reports no ANSI always get plain text.)
+ansi_enabled=1
+
+# Who may open the Admin Center (the ! key in town).  Admin rights come
+# from the BBS, never from a hero's name:
+#  - a BBS user name, exactly as your BBS puts it in the drop file
+#    (repeat the line for more than one), and/or
+#  - every caller at or above a BBS security level (0 = off).
+# The sysop running the door locally (rdq3 -L) is always admin.
+# admin_name=Your BBS User Name
+admin_min_security=0
+
+# What happens when a hero slays the Red Dragon:
+#   lock   -- they win the game; it stays locked until you start a new one
+#             in the Admin Center (the classic ending)
+#   reborn -- the hero is honoured in the Hall of Fame, then starts again at
+#             level 1, a little stronger, and everyone plays on
+win_mode=lock
