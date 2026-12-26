@@ -2,6 +2,12 @@
 
 <img width="1324" height="929" alt="image" src="https://github.com/user-attachments/assets/8a8c5df4-0bbd-499b-95be-c70cbdc3790a" />
 
+<img width="1260" height="690" alt="image" src="https://github.com/user-attachments/assets/5d9f4fed-94a0-482c-b181-d84596b88d0f" />
+
+
+<img width="1338" height="883" alt="image" src="https://github.com/user-attachments/assets/90df1e39-adce-470a-a9b5-106cca93fd43" />
+
+
 # Red Dragon Quest III (RDQ3) 2.1.1
 
 A fantasy adventure door game for BBSes. Each player creates a hero, gets 20
