@@ -54,7 +54,7 @@
 #define mkdir_p(p) mkdir((p), 0777)
 #endif
 
-#define RDQ3_VERSION_STR "2.1.0"
+#define RDQ3_VERSION_STR "2.1.1"
 #define RDQ3_WIDE2(s)     L##s
 #define RDQ3_WIDE(s)      RDQ3_WIDE2(s)
 #define DATA_DIR         "data"

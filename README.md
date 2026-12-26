@@ -2,7 +2,7 @@
 
 <img width="1324" height="929" alt="image" src="https://github.com/user-attachments/assets/8a8c5df4-0bbd-499b-95be-c70cbdc3790a" />
 
-# Red Dragon Quest III (RDQ3) 2.1.0
+# Red Dragon Quest III (RDQ3) 2.1.1
 
 A fantasy adventure door game for BBSes. Each player creates a hero, gets 20
 fights a day, and works up through twelve levels by hunting in the Dark
@@ -34,6 +34,11 @@ Builds are provided for Linux x86-64 (static), Raspberry Pi / ARM64 Linux
 (static), Windows 64-bit and 32-bit, FreeBSD and macOS. RDQ3 works with any BBS that
 launches native doors with a DOOR32.SYS or DOOR.SYS drop file (Synchronet,
 Mystic, ANetBBS and most others).
+
+## What's new in 2.1.1
+
+- A new version of cozmo's title screen, in 23 rows. The old one lost its top
+  rows on most terminals. Thanks, cozmo!
 
 ## What's new in 2.1.0
 
@@ -69,8 +74,6 @@ Mystic, ANetBBS and most others).
 - Wild dragons didn't count as monsters slain.
 - A hero reborn after the Red Dragon kept quests meant for level 12.
 - Attack a Player listed only 18 heroes.
-- The title screen lost its top rows on most terminals: cozmo's new version fits
-  in 23.
 - The door starts when the path to DOOR32.SYS is longer than 59 characters.
 
 ## What's new in 2.0.1

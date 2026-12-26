@@ -7,7 +7,7 @@ set -euo pipefail
 # doesn't exist is skipped, not an error, so this also works for a
 # partial release.
 
-VER="${1:-rdq3_v2.1.0}"
+VER="${1:-rdq3_v2.1.1}"
 RELROOT="release/$VER"
 rm -rf "$RELROOT"
 mkdir -p "$RELROOT"
