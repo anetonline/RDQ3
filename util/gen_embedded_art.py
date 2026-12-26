@@ -6,6 +6,7 @@ game itself never reads art-src/ at runtime -- everything is
 embedded directly into the binary (see include/embedded_art.h).
 """
 import os
+import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART_SRC = os.path.join(ROOT, "art-src")
@@ -37,6 +38,29 @@ TOPICS = {
 }
 
 
+def ready(data):
+    """the art as the game sends it: no SAUCE record, and a line end wherever
+    the artist's editor counted on the terminal to wrap after 80 columns (the
+    game turns wrapping off, see show_art() in src/ui.c)"""
+    data = data.split(b"\x1a")[0]
+    out, col = b"", 0
+    for m in re.finditer(rb"\x1b\[[0-9;?]*[A-Za-z]|\r?\n|.", data, re.S):
+        t = m.group()
+        if t[:1] == b"\x1b":
+            if t[-1:] == b"C":
+                col += int(t[2:-1] or 1)
+            elif t[-1:] == b"H":
+                col = 0
+        elif t[-1:] == b"\n":
+            col = 0
+        else:
+            if col == 80:
+                out, col = out + b"\r\n", 0
+            col += 1
+        out += t
+    return out
+
+
 def c_ident(topic):
     return "art_" + "".join(ch if ch.isalnum() else "_" for ch in topic)
 
@@ -53,7 +77,7 @@ def main():
         if not os.path.exists(path):
             missing.append(fname)
             continue
-        data = open(path, "rb").read()
+        data = ready(open(path, "rb").read())
         ident = c_ident(topic)
         lines.append(f"static const unsigned char {ident}[] = {{")
         for i in range(0, len(data), 20):

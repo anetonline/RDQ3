@@ -69,6 +69,8 @@ Mystic, ANetBBS and most others).
 - Wild dragons didn't count as monsters slain.
 - A hero reborn after the Red Dragon kept quests meant for level 12.
 - Attack a Player listed only 18 heroes.
+- The title screen lost its top rows on most terminals: cozmo's new version fits
+  in 23.
 - The door starts when the path to DOOR32.SYS is longer than 59 characters.
 
 ## What's new in 2.0.1
