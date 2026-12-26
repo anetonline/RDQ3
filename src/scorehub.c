@@ -9,10 +9,10 @@
  *   POST /v1/enroll/auto {"bbs","game"}   -> {"secret": ...}
  * A byte-offset checkpoint (data/interbbs-sync.cursor) advances only after the
  * hub acknowledges a line; the event id makes any retry idempotent. */
-#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#if !defined(_WIN32) && !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(_POSIX_C_SOURCE)
 #define _POSIX_C_SOURCE 200809L
 #endif
-#include "scorehub.h"
+#include "../include/rdq3.h"
 #include "sha256.h"
 #include <ctype.h>
 #include <errno.h>
@@ -32,6 +32,11 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#elif defined(__FreeBSD__)
+#include <sys/sysctl.h>
+#endif
 #include <unistd.h>
 #define MKDIR(p) mkdir((p), 0700)
 #define RMDIR(p) rmdir(p)
@@ -242,7 +247,7 @@ static char *http(const char *url, const char *body, const char *sig, long *stat
     if (!WinHttpCrackUrl(wide, 0, 0, &u)) return NULL;
     host[u.dwHostNameLength] = 0; path[u.dwUrlPathLength] = 0; extra[u.dwExtraInfoLength] = 0;
     wcscpy(full, path); wcscat(full, extra);
-    ses = WinHttpOpen(L"RDQ3/2.0.1", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    ses = WinHttpOpen(L"RDQ3/" RDQ3_WIDE(RDQ3_VERSION_STR), WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!ses) goto done;
     {   /* Windows 7 SP1 doesn't turn TLS 1.2 on by default */
         DWORD prot = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
@@ -394,6 +399,26 @@ int hub_board(const char *board, HubRow *rows, int max, long *age_s)
     return n;
 }
 
+#ifndef _WIN32
+/* where this program is, to start it again in the background */
+static int own_path(char *exe, size_t size)
+{
+#if defined(__APPLE__)
+    uint32_t n = (uint32_t)size;
+    return _NSGetExecutablePath(exe, &n) == 0;
+#elif defined(__FreeBSD__)
+    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1 };
+    size_t n = size;
+    return sysctl(mib, 4, exe, &n, NULL, 0) == 0 && n > 1;
+#else
+    ssize_t n = readlink("/proc/self/exe", exe, size - 1);
+    if (n <= 0) return 0;
+    exe[n] = 0;
+    return 1;
+#endif
+}
+#endif
+
 void hub_spawn_sync(void)
 {
     if (!hub_enabled()) return;
@@ -415,10 +440,8 @@ void hub_spawn_sync(void)
 #else
     {
         char exe[1024];
-        ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
         pid_t pid;
-        if (n <= 0) return;
-        exe[n] = 0;
+        if (!own_path(exe, sizeof exe)) return;
         pid = fork();
         if (pid < 0) return;
         if (pid == 0) {                               /* double fork: no zombie, no tie to the door */

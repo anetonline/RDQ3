@@ -2,6 +2,7 @@
  * wrestling, and the barkeep, who can be bribed to unlock a sleeping
  * hero's room. */
 #include "../include/rdq3.h"
+#include "snd.h"
 
 void pvp_attack(Player *target, int break_in);       /* pvp.c */
 
@@ -20,12 +21,15 @@ static void arm_wrestle(void)
     for (round = 1; round <= 3 && you < 2 && him < 2; round++) {
         uint32_t a = p->str / 2 + (uint32_t)(rand() % (int)(p->str + 1)), b = brute / 2 + (uint32_t)(rand() % (int)(brute + 1));
         say("|08Round %d...|07 press a key to heave!", round);
-        pausekey();
+        anykey();
+        say("\n");
+        snd_sfx(a >= b ? SFX_CRIT : SFX_HURT);
         if (a >= b) { you++; say("|10You slam his knuckles to the wood!|07\n"); }
         else { him++; say("|12He forces your arm down.|07\n"); }
     }
     if (you > him) {
         p->gold += stake * 2;
+        snd_sfx(SFX_GOLD);
         p->gold_won += stake;
         quest_progress(Q_GOLD, stake);
         say("\n|14The tavern roars! You win |15%s|14 gold.|07\n", fmtnum(stake));
@@ -51,6 +55,7 @@ static void bribe_barkeep(void)
         Player *t = &all[i];
         if (!(t->flags & PF_RESTING) || (t->flags & PF_DEAD) || !strcmp(t->name, me->name) || db_is_online(t)) continue;
         if (t->level + 3 < me->level) continue;           /* the same rule as on the road: no bullying */
+        if (shown && shown % 14 == 0) pausekey();
         idx[shown] = i;
         say("  |14%2d|08) |07", shown + 1);
         name_padded(t->name, 28);
@@ -70,9 +75,10 @@ static void bribe_barkeep(void)
 
 void tavern(void)
 {
-    place_intro("tavern");
+    place_intro("tavern", "The Rusty Flagon Tavern");
     for (;;) {
         char k;
+        snd_music(MUS_TAVERN);
         cls();
         status_bar();
         header("The Rusty Flagon");

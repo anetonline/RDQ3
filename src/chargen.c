@@ -1,5 +1,5 @@
 /* RDQ3 -- finding or creating the caller's hero.  Heroes are tied to the
- * BBS user; names are unique (case and colour codes ignored), so a new
+ * BBS user; names are unique (case and color codes ignored), so a new
  * player can never take over someone else's hero. */
 #include "../include/rdq3.h"
 
@@ -9,12 +9,12 @@ static int valid_name(const char *raw, char *why, size_t n)
     size_t i, len = strlen(raw);
     strip_pipes(raw, vis, sizeof vis);
     if (!vis[0]) { snprintf(why, n, "A hero needs a name."); return 0; }
-    if (strlen(vis) > 20) { snprintf(why, n, "Keep it to 20 letters or fewer (colour codes don't count)."); return 0; }
-    if (len >= NAME_LEN) { snprintf(why, n, "That's too many colour codes for one name."); return 0; }
+    if (strlen(vis) > 20) { snprintf(why, n, "Keep it to 20 letters or fewer (color codes don't count)."); return 0; }
+    if (len >= NAME_LEN) { snprintf(why, n, "That's too many color codes for one name."); return 0; }
     for (i = 0; i + 2 < len + 1; i++)
         if (raw[i] == '|' && isdigit((unsigned char)raw[i + 1]) && isdigit((unsigned char)raw[i + 2])) {
             int c = (raw[i + 1] - '0') * 10 + (raw[i + 2] - '0');
-            if (c == 0 || c > 15) { snprintf(why, n, "Use colours |01 to |15 only (no black, no backgrounds)."); return 0; }
+            if (c == 0 || c > 15) { snprintf(why, n, "Use colors |01 to |15 only (no black, no backgrounds)."); return 0; }
         }
     for (i = 0; vis[i]; i++)
         if ((unsigned char)vis[i] < 32 || (unsigned char)vis[i] > 126) { snprintf(why, n, "Letters, numbers and punctuation only."); return 0; }
@@ -25,8 +25,7 @@ static int valid_name(const char *raw, char *why, size_t n)
 static void banner(void)
 {
     cls();
-    if (art_available("chargen")) show_art("chargen");
-    else header("A New Hero Rises");
+    header("A New Hero Rises");
     say("\n");
 }
 
@@ -39,12 +38,13 @@ int character_setup(void)
 
     if (db_find_user(g_door.user_name, &g_me)) { g_have_me = 1; return 1; }
 
+    place_page("chargen", "A New Hero Rises");
     for (;;) {
         banner();
-        say("|07Welcome, traveller. The realm has need of heroes.\n\n");
-        /* "||07" shows a literal '|' (the colour code after it keeps the next
-         * digits from being read as a colour) */
-        say("|07Choose the name the bards will sing. You may colour it with ||07NN codes,\n");
+        say("|07Welcome, traveler. The realm has need of heroes.\n\n");
+        /* "||07" shows a literal '|' (the color code after it keeps the next
+         * digits from being read as a color) */
+        say("|07Choose the name the bards will sing. You may color it with ||07NN codes,\n");
         say("|07e.g. ||0712Sir ||0714Galen |07shows as |12Sir |14Galen|07.\n\n");
         ask_text("|15Your hero's name: |07", name, sizeof name);
         if (!valid_name(name, why, sizeof why)) { say("|12%s|07\n", why); pausekey(); continue; }
@@ -68,7 +68,7 @@ int character_setup(void)
             "               |0810%% more hit points every level.\n");
         say("  |08(|142|08) |13Rogue  |07 -- quick and sly.        |08Skill:|07 Backstab |08(x1.8 damage)\n"
             "               |08Finds 20%% more gold, and gains agility fastest.\n");
-        say("  |08(|143|08) |11Mage   |07 -- arcane and clever.    |08Skill:|07 Arcane Nova |08(x2 damage, heals 10%%)\n"
+        say("  |08(|143|08) |11Mage   |07 -- arcane and clever.    |08Skill:|07 Arcane Nova |08(x2, heals 10%%)\n"
             "               |08Pays half price at the healer.\n");
         say("\n|15Your calling:|07 ");
         k = getkey("123");

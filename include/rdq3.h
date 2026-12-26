@@ -2,10 +2,14 @@
  *
  * Layout of the source:
  *   door32.c      OpenDoors session start-up (drop files, local mode)
- *   ui.c          all terminal output/input (pipe colours, keys, prompts)
+ *   ui.c          all terminal output/input (pipe colors, keys, prompts)
+ *   scene.c       battles on screen (HD pictures or half blocks)
+ *   art.c         the HD art: unpacking, scaling, sending
+ *   term.c caps.c the terminal: cell buffer, keys, what it can do
+ *   snd.c         sound effects and music (SyncTERM)
  *   db.c          the player file, with locking for multi-node BBSes
  *   world.c       daily world event, news, mail, Hall of Fame, win state
- *   tables.c      monsters, masters, weapons, armour, bosses (balance data)
+ *   tables.c      monsters, masters, weapons, armor, bosses (balance data)
  *   combat.c      the one fight engine every battle uses
  *   town.c        Town Square and the daily reset
  *   forest.c training.c shops.c bank.c inn.c tavern.c casino.c joust.c
@@ -50,10 +54,12 @@
 #define mkdir_p(p) mkdir((p), 0777)
 #endif
 
-#define RDQ3_VERSION_STR "2.0.1"
+#define RDQ3_VERSION_STR "2.1.0"
+#define RDQ3_WIDE2(s)     L##s
+#define RDQ3_WIDE(s)      RDQ3_WIDE2(s)
 #define DATA_DIR         "data"
 
-#define NAME_LEN   32      /* character name, may contain |NN colour codes */
+#define NAME_LEN   32      /* character name, may contain |NN color codes */
 #define USER_LEN   48      /* BBS user name from the drop file */
 #define MAX_LEVEL  12
 #define MAX_FLOOR  20
@@ -108,8 +114,14 @@ typedef struct {
     uint32_t hub_story_sent, hub_daily_sent;
     uint32_t quests_completed, gold_won;     /* gold_won: today's casino/arm-wrestling winnings, for quests */
     uint32_t dragon_tried;                   /* faced the Red Dragon today */
-    uint32_t reserved[37];
+    uint32_t display;                        /* COLOR_* (caps.h) */
+    uint32_t options;                        /* OPT_*: things switched off */
+    uint32_t reserved[35];
 } Player;
+
+#define OPT_NO_SOUND  1
+#define OPT_NO_MUSIC  2
+#define OPT_PLAIN     4       /* no pictures: battles as text, places as ANSI */
 
 /* the session */
 typedef struct {
@@ -131,11 +143,17 @@ int  door32_init(Door32 *d, int argc, char **argv);
 
 /* ---- ui.c ---- */
 void ui_init(void);
-void say(const char *fmt, ...);               /* printf + |NN colour codes */
+void ui_start(void);                          /* asks the caller's terminal what it can do */
+void ui_settings(void);                       /* the hero's display and sound settings */
+void ui_stop(void);                           /* before leaving: put the terminal back */
+void options_menu(void);
+void say(const char *fmt, ...);               /* printf + |NN color codes */
 void say_raw(const char *s);                  /* exact bytes, \n -> \r\n */
 void cls(void);
 char getkey(const char *valid);               /* waits for one of valid (upper case) */
 void pausekey(void);
+void anykey(void);                            /* the same without the words */
+void bar(uint32_t cur, uint32_t max, int color);
 int  yesno(const char *prompt);               /* single key Y/N, ENTER = no */
 long ask_num(const char *prompt, long min, long max);   /* -1 = cancelled */
 void ask_text(const char *prompt, char *out, size_t outsz);
@@ -144,8 +162,10 @@ void opt(char key, const char *text);         /* one menu line */
 void opt2(char k1, const char *t1, char k2, const char *t2);
 void show_art(const char *topic);             /* full-screen embedded art */
 int  art_available(const char *topic);
-void place_intro(const char *topic);            /* art on the first visit per session */
+int  place_page(const char *topic, const char *caption);   /* a location's picture, and a key */
+void place_intro(const char *topic, const char *caption);  /* the same, on the first visit per session */
 void strip_pipes(const char *in, char *out, size_t outsz);
+const char *a_an(const char *name);           /* "a " or "an " or "" (names that need none) */
 void name_padded(const char *name, int width);
 const char *fmtnum(uint32_t v);               /* 1,234,567 (rotating static buffers) */
 void sleep_ms(int ms);
@@ -157,7 +177,8 @@ int  cfg_has_value(const char *key, const char *value);   /* any line key=value 
 const char *rdq3_cfg_bbs_name(void);
 
 /* ---- tables.c ---- */
-typedef struct { const char *name; uint32_t hp, atk, gold, exp; const char *verb; } Monster;
+enum { HIT_BLADE, HIT_CLAW, HIT_BOW, HIT_MAGIC, HIT_FIRE, HIT_FROST };   /* how a foe strikes, for the battle scene */
+typedef struct { const char *name; uint32_t hp, atk, gold, exp; const char *verb; int style; } Monster;
 typedef struct { const char *name; uint32_t value; uint32_t price; } Gear;
 extern const Gear WEAPONS[MAX_LEVEL + 1];
 extern const Gear ARMOR[MAX_LEVEL + 1];
@@ -210,10 +231,15 @@ typedef struct {
     const char *verb;
     int no_flee;
     int is_player;            /* a real player: their gear and stats */
+    char how[96];             /* "was slain by..." for the news; empty: this fight can't kill */
     int breath_pct;           /* chance a round of fire breath (the Red Dragon) */
+    int style;                /* HIT_* */
+    int art, place;           /* what a battle scene shows: art_ids.h, PLACE_* (0: none) */
 } Foe;
 enum { FIGHT_WON, FIGHT_FLED, FIGHT_DIED };
 int  fight(Foe *f);
+extern void (*g_fight_dropped)(int died);         /* a duel: what the rival gets if the caller hangs up in it */
+void fight_hangup(void);                          /* exit hook: a caller who hangs up in a fight takes a parting blow */
 uint32_t player_attack_power(const Player *p);
 uint32_t player_defense(const Player *p);
 void gain_exp(Player *p, uint32_t exp);
@@ -252,6 +278,7 @@ void show_stats(const Player *p);
 int  character_setup(void);                       /* 1 = g_me loaded */
 int  cemetery(void);                              /* 1 = alive again, 0 = session over */
 void kill_player(Player *p, const char *how);
+uint32_t mark_dead(Player *p, const char *how);   /* the same without a word; the gold lost */
 void admin_center(void);
 void companion_menu(void);
 const char *companion_name(uint32_t c);

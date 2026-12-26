@@ -1,0 +1,13 @@
+# Out-of-source CMake build directories (see docs/BUILDING.md)
+/build/
+/build-art/
+__pycache__/
+/build-*/
+/release/
+# Game data and the hub credential: never commit
+/data/
+/hub/
+/cfg/rdq3.cfg
+*.dat
+*.log
+*.v1bak

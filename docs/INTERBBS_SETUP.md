@@ -6,11 +6,11 @@ With it turned on, the door's **View Rankings** screen gets network boards
 beside your own:
 
 - **Hero Points**: each hero's lifetime experience, plus 500,000 for every Red
-  Dragon they've slain. It only ever grows (death costs experience towards the
+  Dragon they've slain. It only ever grows (death costs experience toward the
   next level, not lifetime experience).
 - **Best Day**: the most experience a hero has earned in one day.
 
-Each hero is shown with their BBS's name, and colour codes are removed from
+Each hero is shown with their BBS's name, and color codes are removed from
 names. The door works fully without any of this: leave it off and players
 still get the This-BBS list and the Hall of Fame.
 
@@ -46,7 +46,8 @@ run `rdq3 -hub sync` from cron or the Windows Task Scheduler, and the Admin
 Center has a "sync now" option.
 
 **Requirements.** Linux and Raspberry Pi: `curl` (for HTTPS, using the
-system's certificate store). Windows: nothing extra (it uses WinHTTP;
+system's certificate store). FreeBSD: `pkg install curl`. macOS: nothing extra
+(`curl` is included). Windows: nothing extra (it uses WinHTTP;
 Windows 7 needs TLS 1.2 enabled and current root certificates).
 
 **Diagnostics:** `rdq3 -hub sync` prints what happened; `rdq3 -hub test` only

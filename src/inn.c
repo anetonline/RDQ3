@@ -2,6 +2,7 @@
  * safe from other players (unless someone bribes the barkeep -- see
  * tavern.c).  Companions are hired here, for the rest of the day. */
 #include "../include/rdq3.h"
+#include "snd.h"
 
 static const char *COMPANION[5] = { "nobody", "a Squire", "a Ranger", "a Cleric", "a Shieldbearer" };
 static const char *COMPANION_DESC[5] = { "",
@@ -45,7 +46,7 @@ void companion_menu(void)
     p->gold -= cost;
     p->companion = (uint32_t)(k - '0');
     p->companion_day = today();
-    say("|10%s joins you until midnight.|07\n", companion_name(p->companion));
+    say("|10%c%s joins you until midnight.|07\n", toupper((unsigned char)companion_name(p->companion)[0]), companion_name(p->companion) + 1);
     db_save(p);
     pausekey();
 }
@@ -64,18 +65,19 @@ static const char *BARD[] = {
 
 int inn(void)
 {
-    place_intro("inn");
+    place_intro("inn", "The Traveler's Inn");
     for (;;) {
         Player *p = &g_me;
         uint32_t room = inn_room_cost(p);
         char k, t[80];
+        snd_music(MUS_TAVERN);
         cls();
         status_bar();
         header("The Traveler's Inn");
         say("  |07A fire crackles in the hearth, and the smell of stew hangs in the air.\n");
         if (world_event() == EV_FESTIVAL) say("  |13Festival banners hang from the beams -- rooms are free tonight!|07\n");
         say("\n");
-        snprintf(t, sizeof t, "Rent a room for the night |08(%s gold -- ends your day)|07", room ? fmtnum(room) : "free");
+        snprintf(t, sizeof t, "Rent a room for the night |08(%s%s -- ends your day)|07", room ? fmtnum(room) : "free", room ? " gold" : "");
         opt('R', t);
         opt('C', "Hire a companion");
         opt('L', "Listen to the bard");

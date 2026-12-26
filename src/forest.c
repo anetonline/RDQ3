@@ -1,6 +1,8 @@
 /* RDQ3 -- the Dark Forest: the daily grind.  Every look costs one forest
  * fight; about one look in eight turns up something other than a monster. */
 #include "../include/rdq3.h"
+#include "art_ids.h"
+#include "snd.h"
 
 static uint32_t gold_mult(uint32_t gold)
 {
@@ -25,27 +27,32 @@ static void forest_event(void)
         uint32_t g = gold_mult(30u * p->level * p->level + (uint32_t)(rand() % (int)(40 * p->level)));
         say("\n|14You trip over a rotted pack -- inside is a pouch of |15%s|14 gold!|07\n", fmtnum(g));
         add_gold(g);
+        snd_sfx(SFX_GOLD);
         break;
     }
     case 1:
         say("\n|13Something glitters in a stream bed. You fish out a gem!|07\n");
         p->gems++;
+        snd_sfx(SFX_GEM);
         quest_progress(Q_GEMS, 1);
         break;
     case 2:
         say("\n|10An old hermit beckons you to his fire, and tends your wounds. You feel whole.|07\n");
         p->hp = p->max_hp;
+        snd_sfx(SFX_HEAL);
         break;
     case 3:
         say("\n|11You stumble into a fairy ring. Laughter, light -- and new strength for your %s.|07\n|15(+1 skill use today)|07\n",
             CLASS_SKILL[p->cls % CLS_COUNT]);
         p->skill_left++;
+        snd_sfx(SFX_MAGIC);
         break;
     case 4: {
         uint32_t d = p->max_hp * 15 / 100 + 1;
         if (d >= p->hp) d = p->hp > 1 ? p->hp - 1 : 0;
         say("\n|12A snare trap snaps around your leg! You lose %u hit points tearing free.|07\n", d);
         p->hp -= d;
+        snd_sfx(SFX_HURT);
         break;
     }
     case 5: {
@@ -65,7 +72,7 @@ static void forest_event(void)
         } else {
             uint32_t g = 20 * p->level * p->level;
             say("\n|10You find an abandoned camp. Someone left |15%s|10 gold under a stone.|07\n", fmtnum(g));
-            p->gold += g;
+            add_gold(g);
         }
         break;
     case 8:
@@ -91,11 +98,11 @@ static void forest_fight(void)
     foe_from_monster(&f, m, ev == EV_BLOODMOON ? 1.2 : 1.0);
     if (ev == EV_BLOODMOON) f.exp = f.exp * 3 / 2;
     f.gold = gold_mult(f.gold);
+    f.place = ev == EV_BLOODMOON ? PLACE_BLOOD : PLACE_FOREST;
+    snprintf(f.how, sizeof f.how, "was slain in the forest by %s%s", a_an(f.name), f.name);
     r = fight(&f);
     if (r == FIGHT_DIED) {
-        char how[96];
-        snprintf(how, sizeof how, "was slain in the forest by a %s", f.name);
-        kill_player(p, how);
+        kill_player(p, f.how);
         return;
     }
     if (r == FIGHT_WON) {
@@ -112,9 +119,10 @@ static void forest_fight(void)
 
 void forest(void)
 {
-    place_intro("hunt");
+    place_intro("hunt", "The Dark Forest");
     for (;;) {
         char k;
+        snd_music(MUS_FOREST);
         cls();
         status_bar();
         header("The Dark Forest");
@@ -128,17 +136,21 @@ void forest(void)
         say("%c\n", k);
         if (k == 'R') return;
         if (k == 'P' && g_me.potions) {
-            uint32_t h = g_me.max_hp * 2 / 5;
+            uint32_t h = g_me.max_hp * 2 / 5, was = g_me.hp;
+            if (was >= g_me.max_hp) { say("|07You aren't hurt. Better save it.\n"); pausekey(); continue; }
             g_me.potions--;
             g_me.hp = g_me.hp + h > g_me.max_hp ? g_me.max_hp : g_me.hp + h;
-            say("|10You drink a potion. (+%u)|07\n", h);
+            snd_sfx(SFX_HEAL);
+            say("|10You drink a potion. (+%u)|07\n", g_me.hp - was);
             db_save(&g_me);
             pausekey();
             continue;
         }
         if (k == 'E' && g_me.elixirs) {
+            if (g_me.hp >= g_me.max_hp) { say("|07You aren't hurt. Better save it.\n"); pausekey(); continue; }
             g_me.elixirs--;
             g_me.hp = g_me.max_hp;
+            snd_sfx(SFX_HEAL);
             say("|10You drink an elixir and are fully healed.|07\n");
             db_save(&g_me);
             pausekey();

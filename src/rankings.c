@@ -68,7 +68,7 @@ static void network(int view)
 
 void rankings(void)
 {
-    place_intro("world");
+    place_intro("world", "The Heroes of the Realm");
     for (;;) {
         char k;
         cls();
@@ -99,14 +99,14 @@ void rankings(void)
 void show_stats(const Player *p)
 {
     int i, have = 0;
-    place_intro("achievements");
+    place_intro("achievements", "Your Deeds");
     cls();
     header("Your Hero");
     say("  ");
     name_padded(p->name, 30);
     say("|11%s %s|07, level |15%u|07 %s\n\n", (p->flags & PF_FEMALE) ? "Female" : "Male", CLASS_NAME[p->cls % CLS_COUNT], p->level, rank_title(p));
     say("  |08Hit points |15%u|08/|07%-8u |08Strength |15%-6u |08Defense |15%-6u |08Agility |15%u\n", p->hp, p->max_hp, p->str, p->def, p->agi);
-    say("  |08Weapon     |07%-16s |08(+%u)   |08Armour |07%-16s |08(+%u)\n", WEAPONS[p->weapon].name, WEAPONS[p->weapon].value, ARMOR[p->armor].name, ARMOR[p->armor].value);
+    say("  |08Weapon     |07%-16s |08(+%u)   |08Armor |07%-16s |08(+%u)\n", WEAPONS[p->weapon].name, WEAPONS[p->weapon].value, ARMOR[p->armor].name, ARMOR[p->armor].value);
     say("  |08Experience |15%-12s|08", fmtnum(p->exp));
     if (p->level < MAX_LEVEL) say(" (master at %s)", fmtnum(exp_needed(p->level)));
     say("   |08Lifetime |07%s\n", fmtnum(p->exp_total));

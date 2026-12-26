@@ -7,7 +7,7 @@ bbs_name=My BBS
 # Forest/dungeon fights each hero gets per day (1-200).
 daily_turns=20
 
-# 1 = ANSI colour and art, 0 = plain text for every caller.
+# 1 = ANSI color and art, 0 = plain text for every caller.
 # (Callers whose terminal reports no ANSI always get plain text.)
 ansi_enabled=1
 
@@ -23,6 +23,6 @@ admin_min_security=0
 # What happens when a hero slays the Red Dragon:
 #   lock   -- they win the game; it stays locked until you start a new one
 #             in the Admin Center (the classic ending)
-#   reborn -- the hero is honoured in the Hall of Fame, then starts again at
+#   reborn -- the hero is honored in the Hall of Fame, then starts again at
 #             level 1, a little stronger, and everyone plays on
 win_mode=lock

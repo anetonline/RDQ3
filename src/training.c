@@ -2,6 +2,8 @@
  * once you've earned enough experience; one try a day.  Masters don't
  * kill: lose and you're helped off the sand with 1 hit point. */
 #include "../include/rdq3.h"
+#include "art_ids.h"
+#include "snd.h"
 
 static void promote(Player *p)
 {
@@ -17,6 +19,7 @@ static void promote(Player *p)
     p->hp = p->max_hp;
     p->skill_left++;
     p->masters_beaten++;
+    snd_jingle(1);
     say("\n|14*** You are now level %u, %s! ***|07\n", p->level, rank_title(p));
     say("|07Hit points |15+%u|07   Strength |15+%u|07   Defense |15+%u|07\n", hp, st, df);
     news("%s|07 defeated their master and rose to |15level %u|07.", p->name, p->level);
@@ -24,11 +27,12 @@ static void promote(Player *p)
 
 void training_hall(void)
 {
-    place_intro("train");
+    place_intro("train", "The Training Hall");
     for (;;) {
         Player *p = &g_me;
         const Monster *m = master_for(p->level);
         char k;
+        snd_music(MUS_TOWN);
         cls();
         status_bar();
         header("Training Hall");
@@ -58,6 +62,7 @@ void training_hall(void)
             int r;
             foe_from_monster(&f, m, 1.0);
             f.no_flee = 0;
+            f.place = PLACE_HALL;                     /* no f.how: masters don't kill */
             r = fight(&f);
             if (r == FIGHT_WON) {
                 promote(p);

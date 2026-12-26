@@ -1,14 +1,18 @@
 /* RDQ3 -- terminal output and input.  Every byte the door sends goes
  * through say()/say_raw() here, which:
- *   - turn |NN pipe codes into ANSI colour (or drop them for callers
+ *   - turn |NN pipe codes into ANSI color (or drop them for callers
  *     without ANSI),
  *   - turn a bare "\n" into "\r\n" (OpenDoors sends bytes untouched, and a
  *     real telnet terminal would otherwise "staircase"),
- *   - and use classic 1;3x bright colours, which every BBS terminal knows.
+ *   - and use classic 1;3x bright colors, which every BBS terminal knows.
  */
 #include "../include/rdq3.h"
 #include "../include/embedded_art.h"
 #include "OpenDoor.h"
+#include "term.h"
+#include "caps.h"
+#include "snd.h"
+#include "scene.h"
 
 static char g_last = 0;
 
@@ -17,15 +21,48 @@ void sleep_ms(int ms)
     /* OpenDoors' own sleep keeps its kernel running, so output queued
      * before the pause actually reaches the caller (a plain nanosleep()
      * here left the text after the pause stuck in OpenDoors' buffer) */
+    snd_poll();
     od_sleep((tODMilliSec)ms);
 }
 
 void ui_init(void)
 {
-    /* colour unless the sysop turned it off, or the drop file says the
+    /* color unless the sysop turned it off, or the drop file says the
      * caller has no ANSI (a local session always has it) */
     g_door.ansi = cfg_int("ansi_enabled", 1) && (g_door.local || od_control.user_ansi);
     od_control.od_no_ra_codes = TRUE;
+}
+
+/* A caller's terminal is asked what it can do (caps.c): one short question,
+ * and nothing more to a terminal that doesn't answer. */
+static int g_started = 0;
+void ui_start(void)
+{
+    if (!g_door.ansi || g_door.local) return;
+    caps_detect();
+    caps_start();
+    snd_start();
+    caps_set_color(COLOR_AUTO);
+    g_started = 1;
+}
+
+void ui_settings(void)
+{
+    g_snd.sound = !(g_me.options & OPT_NO_SOUND);
+    g_snd.music = !(g_me.options & OPT_NO_MUSIC);
+    if (!g_started) return;
+    if (g_me.display >= NCOLOR_PREFS) g_me.display = COLOR_AUTO;
+    caps_set_color((int)g_me.display);
+    snd_apply();
+}
+
+void ui_stop(void)
+{
+    if (!g_started) return;
+    g_started = 0;
+    scene_end();
+    snd_stop();
+    caps_stop();
 }
 
 /* All output goes through od_disp_emu(): the caller gets the bytes exactly
@@ -54,7 +91,7 @@ static void emit(const char *s, size_t n)
 
 void say_raw(const char *s)
 {
-    if (s) emit(s, strlen(s));
+    if (s && !scene_on()) emit(s, strlen(s));
 }
 
 static const char FG[8] = { '0', '4', '2', '6', '1', '5', '3', '7' };   /* pipe order -> ANSI digit */
@@ -88,7 +125,8 @@ void say(const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
-    render(buf);
+    if (scene_on()) scene_say(buf);                   /* a battle has its own place for words */
+    else render(buf);
 }
 
 void strip_pipes(const char *in, char *out, size_t outsz)
@@ -103,6 +141,12 @@ void strip_pipes(const char *in, char *out, size_t outsz)
         out[o++] = in[i++];
     }
     out[o] = 0;
+}
+
+const char *a_an(const char *name)
+{
+    if (!strncasecmp(name, "a ", 2) || !strncasecmp(name, "an ", 3) || !strncasecmp(name, "the ", 4)) return "";
+    return strchr("AEIOUaeiou", name[0]) && name[0] ? "an " : "a ";
 }
 
 void name_padded(const char *name, int width)
@@ -133,25 +177,72 @@ const char *fmtnum(uint32_t v)
 
 void cls(void)
 {
+    scene_end();
     if (g_door.ansi) out("\x1b[0m\x1b[2J\x1b[H");
     else say_raw("\n\n");
     g_last = '\n';
 }
 
+/* All input comes through term_key(): it reads the terminal's own reports
+ * (what it can do, "that tune has ended") out of the stream, so they never
+ * arrive as keys.  Meanwhile the music goes on. */
+static int next_key(int typed)
+{
+    for (;;) {
+        int k = typed ? term_key_typed(150) : term_key(scene_on() ? 90 : 150);
+        if (k != KEY_NONE) return k;
+        snd_poll();
+        scene_idle();
+    }
+}
+
 char getkey(const char *valid)
 {
-    char v[64];
-    size_t i;
-    snprintf(v, sizeof v, "%s", valid);
-    for (i = 0; v[i]; i++) v[i] = (char)toupper((unsigned char)v[i]);
-    return od_get_answer(v);
+    for (;;) {
+        int k = next_key(0);
+        const char *v;
+        if (k == KEY_ENTER) k = '\r';
+        if (k > 126) continue;
+        for (v = valid; *v; v++) if (toupper((unsigned char)*v) == k) return (char)k;
+    }
+}
+
+void anykey(void)
+{
+    next_key(0);
 }
 
 void pausekey(void)
 {
+    if (scene_on()) {
+        int i;
+        for (i = 0; i < 64 && term_key(0) != KEY_NONE; i++) ;   /* keys left over from the fight */
+        scene_choices("|08[|07press a key|08]|07");
+        next_key(0);
+        scene_end();
+        return;
+    }
     say("\n|08[|07press a key|08]|07");
-    od_get_key(TRUE);
+    next_key(0);
     say("\r                \r");
+}
+
+/* a line of typing: letters as typed, Backspace, Enter */
+static void line_in(char *buf, size_t max)
+{
+    size_t n = 0;
+    buf[0] = 0;
+    for (;;) {
+        int k = next_key(1);
+        char e[2] = { 0, 0 };
+        if (k == KEY_ENTER) return;
+        if (k == KEY_BKSP) { if (n) { buf[--n] = 0; out("\b \b"); } continue; }
+        if (k < 32 || k > 126 || n >= max) continue;
+        buf[n++] = e[0] = (char)k;
+        buf[n] = 0;
+        out(e);
+        g_last = e[0];
+    }
 }
 
 int yesno(const char *prompt)
@@ -169,7 +260,7 @@ long ask_num(const char *prompt, long min, long max)
     long v;
     char *end;
     say("%s", prompt);
-    od_input_str(buf, (int)sizeof buf - 1, 32, 126);
+    line_in(buf, sizeof buf - 1);
     say("\n");
     if (!buf[0]) return -1;
     v = strtol(buf, &end, 10);
@@ -184,7 +275,7 @@ void ask_text(const char *prompt, char *out, size_t outsz)
 {
     say("%s", prompt);
     out[0] = 0;
-    od_input_str(out, (int)outsz - 1, 32, 126);
+    line_in(out, outsz - 1);
     say("\n");
     {
         size_t n = strlen(out);                       /* trim */
@@ -195,7 +286,47 @@ void ask_text(const char *prompt, char *out, size_t outsz)
     }
 }
 
-/* a 78-column rule with the title centred:  ----[ Title ]---- */
+/* any color, on a terminal with 256 or more */
+static void ink(int r, int g, int b)
+{
+    char s[40];
+    if (term_24bit()) snprintf(s, sizeof s, "\x1b[0;38;2;%d;%d;%dm", r, g, b);
+    else snprintf(s, sizeof s, "\x1b[0;38;5;%dm", term_x256_of(TC(r, g, b)));
+    emit(s, strlen(s));
+}
+
+static void rule(int n, int fading, int of)
+{
+    int i;
+    for (i = 0; i < n; i++) {
+        int t = (fading ? of - 1 - i : i) * 100 / (of > 1 ? of - 1 : 1);
+        if (i % 2 == 0) ink(70 + 185 * t / 100, 8 + 130 * t / 100, 10 + 22 * t / 100);
+        emit("\xC4", 1);
+    }
+}
+
+/* a health bar for the text fights */
+void bar(uint32_t cur, uint32_t max, int color)
+{
+    char b[24];
+    int fill = max ? (int)((uint64_t)cur * 20 / max) : 0, i;
+    if (cur && !fill) fill = 1;
+    if (!term_256()) {
+        for (i = 0; i < 20; i++) b[i] = (char)(i < fill ? 0xDB : 0xB0);
+        b[20] = 0;
+        say("|%02d%s|07", color, b);
+        return;
+    }
+    for (i = 0; i < 20; i++) {
+        if (i >= fill) ink(52, 46, 56);
+        else if (color == 12) ink(120 + 7 * i, 16 + 4 * i, 16 + 2 * i);
+        else ink(16 + 5 * i, 104 + 7 * i, 40 + 3 * i);
+        emit(i < fill ? "\xDB" : "\xB0", 1);
+    }
+    say("|07");
+}
+
+/* a 78-column rule with the title centered:  ----[ Title ]---- */
 void header(const char *title)
 {
     char vis[80], left[80], right[80];
@@ -209,6 +340,14 @@ void header(const char *title)
     left[l] = 0;
     for (i = 0; i < r; i++) right[i] = (char)0xC4;
     right[r] = 0;
+    if (term_256() && !scene_on()) {                  /* embers, dark at the ends */
+        say("\n");
+        rule(l, 0, l);
+        say("|08[ |15%s |08]", title);
+        rule(r, 1, r);
+        say("|07\n");
+        return;
+    }
     say("\n|09%s|08[ |15%s |08]|09%s|07\n", left, title, right);
 }
 
@@ -251,10 +390,11 @@ void show_art(const char *topic)
     out("\x1b[?7l");
     {
         /* send in chunks, with \n -> \r\n (some art files use bare LF) */
-        size_t i = 0;
+        size_t i = 0, len = a->len;
         char chunk[1025];
-        while (i < a->len) {
-            size_t n = a->len - i;
+        while (len && (a->data[len - 1] == '\n' || a->data[len - 1] == '\r')) len--;   /* a full screen mustn't scroll */
+        while (i < len) {
+            size_t n = len - i;
             if (n > 1024) n = 1024;
             memcpy(chunk, a->data + i, n);
             chunk[n] = 0;
@@ -268,16 +408,35 @@ void show_art(const char *topic)
     out("\x1b[0m\x1b[?7h");
 }
 
-/* a location's art, the first time the caller walks in this session */
-void place_intro(const char *topic)
+/* a location's picture: HD, 24-bit, 256 colors or ANSI, whatever the caller
+ * can see, with a line under it (NULL: the art fills the screen).  0 if none.
+ * Waits for a key. */
+int place_page(const char *topic, const char *caption)
+{
+    if (!g_door.ansi) return 0;
+    cls();
+    if (!scene_picture(topic, caption)) {
+        if (!art_available(topic)) return 0;
+        show_art(topic);
+        if (caption) {
+            char t[80], b[140];
+            strip_pipes(caption, t, sizeof t);
+            snprintf(b, sizeof b, "\x1b[23;%dH\x1b[1;33m%s  \x1b[1;30m[press a key]\x1b[0m", (80 - (int)strlen(t) - 15) / 2 + 1, t);
+            say_raw(b);
+        } else say_raw("\x1b[24;67H\x1b[1;30m[press a key]\x1b[0m");
+        anykey();
+    }
+    cls();
+    return 1;
+}
+
+/* the same, the first time the caller walks in this session */
+void place_intro(const char *topic, const char *caption)
 {
     static char seen[32][16];
     static int nseen = 0;
     int i;
     for (i = 0; i < nseen; i++) if (!strcmp(seen[i], topic)) return;
     if (nseen < 32) snprintf(seen[nseen++], sizeof seen[0], "%s", topic);
-    if (!art_available(topic)) return;
-    cls();
-    show_art(topic);
-    pausekey();
+    place_page(topic, caption);
 }

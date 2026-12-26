@@ -36,23 +36,48 @@ static const uint32_t BASE[MAX_LEVEL + 1][4] = {
     { 660, 154, 37000, 3700 }, { 860, 182, 76000, 7200 }, { 1100, 212, 155000, 14000 },
 };
 
-static const char *FOREST[MAX_LEVEL + 1][5] = {
-    { "", "", "", "", "" },
-    { "Mangy Wolf", "Bog Rat", "Cutpurse", "Feral Goat", "Mud Toad" },
-    { "Tusked Boar", "Highway Footpad", "Thornback Lizard", "Goblin Scout", "Carrion Crow Swarm" },
-    { "Hill Bandit", "Grey Wolf Pack", "Goblin Raider", "Giant Spider", "Swamp Leech" },
-    { "Hobgoblin", "Black Bear", "Bandit Captain", "Marsh Hag", "Barrow Ghoul" },
-    { "Ogre Brute", "Dire Wolf", "Lizardman Warrior", "Bone Archer", "Wild Gryphon" },
-    { "Troll", "Orc Warband", "Gloomstalker", "Wight", "Harpy Matron" },
-    { "Hill Giant", "Basilisk", "Ironhide Minotaur", "Shade", "Wyvern Hatchling" },
-    { "Manticore", "Ettin", "Necromancer", "Stone Golem", "Ghast Lord" },
-    { "Chimera", "Frost Giant", "Vampire Thrall", "Wyvern", "Iron Golem" },
-    { "Fire Giant", "Banshee Queen", "Hydra", "Drake", "Death Knight" },
-    { "Elder Treant", "Storm Giant", "Lich Acolyte", "Behemoth", "Nightmare" },
-    { "Ancient Wyvern", "Titan of the Peaks", "Shadow Dragon Spawn", "Demon Knight", "Abyss Walker" },
+/* what each one does to you, and how a battle scene shows it (HIT_*) */
+typedef struct { const char *name, *verb; int style; } Kind;
+static const Kind FOREST[MAX_LEVEL + 1][5] = {
+    { { "", "", 0 }, { "", "", 0 }, { "", "", 0 }, { "", "", 0 }, { "", "", 0 } },
+    { { "Mangy Wolf", "bites", HIT_CLAW }, { "Bog Rat", "gnaws at", HIT_CLAW },
+      { "Cutpurse", "stabs at", HIT_BLADE }, { "Feral Goat", "butts", HIT_CLAW },
+      { "Mud Toad", "lashes its tongue at", HIT_CLAW } },
+    { { "Tusked Boar", "gores", HIT_CLAW }, { "Highway Footpad", "clubs", HIT_BLADE },
+      { "Thornback Lizard", "snaps at", HIT_CLAW }, { "Goblin Scout", "shoots an arrow at", HIT_BOW },
+      { "Carrion Crow Swarm", "pecks at", HIT_CLAW } },
+    { { "Hill Bandit", "chops at", HIT_BLADE }, { "Gray Wolf Pack", "tears at", HIT_CLAW },
+      { "Goblin Raider", "slashes at", HIT_CLAW }, { "Giant Spider", "sinks its fangs into", HIT_CLAW },
+      { "Swamp Leech", "latches onto", HIT_CLAW } },
+    { { "Hobgoblin", "smashes", HIT_BLADE }, { "Black Bear", "mauls", HIT_CLAW },
+      { "Bandit Captain", "runs his sword at", HIT_BLADE }, { "Marsh Hag", "hexes", HIT_MAGIC },
+      { "Barrow Ghoul", "claws", HIT_CLAW } },
+    { { "Ogre Brute", "clubs", HIT_BLADE }, { "Dire Wolf", "savages", HIT_CLAW },
+      { "Lizardman Warrior", "jabs a spear at", HIT_BLADE }, { "Bone Archer", "shoots an arrow at", HIT_BOW },
+      { "Wild Gryphon", "rakes its talons across", HIT_CLAW } },
+    { { "Troll", "claws", HIT_CLAW }, { "Orc Warband", "hacks at", HIT_BLADE },
+      { "Gloomstalker", "lunges at", HIT_CLAW }, { "Wight", "slashes at", HIT_CLAW },
+      { "Harpy Matron", "swoops at", HIT_CLAW } },
+    { { "Hill Giant", "batters", HIT_BLADE }, { "Basilisk", "bites", HIT_CLAW },
+      { "Ironhide Minotaur", "cleaves at", HIT_BLADE }, { "Shade", "reaches into", HIT_MAGIC },
+      { "Wyvern Hatchling", "snaps at", HIT_CLAW } },
+    { { "Manticore", "stings", HIT_CLAW }, { "Ettin", "pounds", HIT_BLADE },
+      { "Necromancer", "hurls grave-fire at", HIT_MAGIC }, { "Stone Golem", "pounds", HIT_BLADE },
+      { "Ghast Lord", "rends", HIT_CLAW } },
+    { { "Chimera", "breathes fire over", HIT_FIRE }, { "Frost Giant", "swings an ice axe at", HIT_BLADE },
+      { "Vampire Thrall", "claws", HIT_CLAW }, { "Wyvern", "rakes its claws across", HIT_CLAW },
+      { "Iron Golem", "pounds", HIT_BLADE } },
+    { { "Fire Giant", "swings a burning sword at", HIT_BLADE }, { "Banshee Queen", "wails at", HIT_MAGIC },
+      { "Hydra", "strikes with every head at", HIT_CLAW }, { "Drake", "spits fire at", HIT_FIRE },
+      { "Death Knight", "cleaves at", HIT_BLADE } },
+    { { "Elder Treant", "lashes", HIT_CLAW }, { "Storm Giant", "throws lightning at", HIT_MAGIC },
+      { "Lich Acolyte", "hurls dark fire at", HIT_MAGIC }, { "Behemoth", "tramples", HIT_CLAW },
+      { "Nightmare", "breathes smoke and flame over", HIT_FIRE } },
+    { { "Ancient Wyvern", "rakes its claws across", HIT_CLAW }, { "Titan of the Peaks", "brings a great sword down on", HIT_BLADE },
+      { "Shadow Dragon Spawn", "breathes shadow over", HIT_FIRE }, { "Demon Knight", "swings a burning sword at", HIT_BLADE },
+      { "Abyss Walker", "coils its tendrils around", HIT_CLAW } },
 };
 
-static const char *VERBS[] = { "bites", "slashes at", "claws", "strikes", "batters", "lunges at", "mauls" };
 
 const Monster *forest_monster(uint32_t level)
 {
@@ -61,12 +86,13 @@ const Monster *forest_monster(uint32_t level)
     double var = 0.85 + (rand() % 31) / 100.0;           /* 0.85 - 1.15 */
     if (level < 1) level = 1;
     if (level > MAX_LEVEL) level = MAX_LEVEL;
-    m.name = FOREST[level][pick];
+    m.name = FOREST[level][pick].name;
+    m.verb = FOREST[level][pick].verb;
+    m.style = FOREST[level][pick].style;
     m.hp   = (uint32_t)(BASE[level][0] * var);
     m.atk  = (uint32_t)(BASE[level][1] * var);
     m.gold = (uint32_t)(BASE[level][2] * (0.8 + (rand() % 41) / 100.0));
     m.exp  = (uint32_t)(BASE[level][3] * var);
-    m.verb = VERBS[rand() % 7];
     return &m;
 }
 
@@ -91,6 +117,7 @@ const Monster *master_for(uint32_t level)
     m.gold = 0;
     m.exp  = 0;
     m.verb = MASTER_VERB[level];
+    m.style = level == 5 ? HIT_MAGIC : level == 6 ? HIT_BOW : level == 11 ? HIT_FIRE : HIT_BLADE;
     return &m;
 }
 
@@ -107,11 +134,19 @@ void level_gains(uint32_t new_level, uint32_t *hp, uint32_t *str, uint32_t *def)
     *def = 1 + new_level;
 }
 
-static const char *DEEP[4][5] = {
-    { "Cave Crawler", "Skeleton Guard", "Tomb Rat Swarm", "Kobold Trapper", "Gelatinous Ooze" },
-    { "Crypt Wraith", "Deep Goblin Chief", "Rust Crawler", "Ghoul Pack", "Cavern Troll" },
-    { "Thought Eater", "Bone Golem", "Cave Wyrm", "Shadow Elf Assassin", "Flesh Horror" },
-    { "Pit Demon", "Elder Lich Guard", "Abyssal Hound", "Void Stalker", "Doom Golem" },
+static const Kind DEEP[4][5] = {
+    { { "Cave Crawler", "bites", HIT_CLAW }, { "Skeleton Guard", "slashes at", HIT_CLAW },
+      { "Tomb Rat Swarm", "swarms over", HIT_CLAW }, { "Kobold Trapper", "jabs a spear at", HIT_BLADE },
+      { "Gelatinous Ooze", "burns", HIT_CLAW } },
+    { { "Crypt Wraith", "sweeps a scythe at", HIT_BLADE }, { "Deep Goblin Chief", "chops at", HIT_BLADE },
+      { "Rust Crawler", "lashes its feelers at", HIT_CLAW }, { "Ghoul Pack", "claws", HIT_CLAW },
+      { "Cavern Troll", "clubs", HIT_BLADE } },
+    { { "Thought Eater", "tears at the mind of", HIT_MAGIC }, { "Bone Golem", "batters", HIT_BLADE },
+      { "Cave Wyrm", "bites", HIT_CLAW }, { "Shadow Elf Assassin", "stabs at", HIT_BLADE },
+      { "Flesh Horror", "gnashes at", HIT_CLAW } },
+    { { "Pit Demon", "rends", HIT_CLAW }, { "Elder Lich Guard", "cleaves at", HIT_BLADE },
+      { "Abyssal Hound", "savages", HIT_CLAW }, { "Void Stalker", "claws", HIT_CLAW },
+      { "Doom Golem", "pounds", HIT_BLADE } },
 };
 
 /* dungeon floors are tougher than the forest and pay better */
@@ -120,13 +155,16 @@ const Monster *dungeon_monster(uint32_t floor)
     static Monster m;
     uint32_t lvl = 1 + (floor * 11 + 19) / 20;              /* floor 1 -> level 2 ... floor 20 -> level 12 */
     double var = 0.9 + (rand() % 31) / 100.0;
+    const Kind *k;
     if (lvl > MAX_LEVEL) lvl = MAX_LEVEL;
-    m.name = DEEP[(floor - 1) / 5 > 3 ? 3 : (floor - 1) / 5][rand() % 5];
+    k = &DEEP[(floor - 1) / 5 > 3 ? 3 : (floor - 1) / 5][rand() % 5];
+    m.name = k->name;
+    m.verb = k->verb;
+    m.style = k->style;
     m.hp   = (uint32_t)(BASE[lvl][0] * 1.2 * var);
     m.atk  = (uint32_t)(BASE[lvl][1] * 1.05 * var);
     m.gold = (uint32_t)(BASE[lvl][2] * 1.5 * var);
     m.exp  = (uint32_t)(BASE[lvl][3] * 1.4 * var);
-    m.verb = VERBS[rand() % 7];
     return &m;
 }
 
@@ -150,7 +188,12 @@ const Monster *dungeon_boss(uint32_t floor)
     m.atk  = BASE[lvl][1] * 13 / 10;
     m.gold = BASE[lvl][2] * 8;
     m.exp  = BASE[lvl][3] * 6;
-    m.verb = "tears into";
+    {
+        static const char *VERB[4] = { "swings a spiked mace at", "hurls violet fire at", "brings a sword of bone down on", "breathes the cold of the deep over" };
+        static const int STYLE[4] = { HIT_BLADE, HIT_MAGIC, HIT_BLADE, HIT_FROST };
+        m.verb = VERB[floor / 5 - 1];
+        m.style = STYLE[floor / 5 - 1];
+    }
     return &m;
 }
 

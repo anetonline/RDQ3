@@ -1,5 +1,6 @@
-/* RDQ3 -- Weapons & Armour, and the Healer & Apothecary. */
+/* RDQ3 -- Weapons & Armor, and the Healer & Apothecary. */
 #include "../include/rdq3.h"
+#include "snd.h"
 
 static uint32_t discount(uint32_t price)
 {
@@ -16,8 +17,8 @@ static void gear_shop(int armor)
         int i;
         cls();
         status_bar();
-        header(armor ? "The Armourer" : "The Weaponsmith");
-        say("  |08##  %-18s %8s %14s|07\n", armor ? "Armour" : "Weapon", armor ? "Defense" : "Attack", "Price");
+        header(armor ? "The Armorer" : "The Weaponsmith");
+        say("  |08##  %-18s %8s %14s|07\n", armor ? "Armor" : "Weapon", armor ? "Defense" : "Attack", "Price");
         for (i = 1; i <= MAX_LEVEL; i++) {
             uint32_t price = discount(g[i].price);
             int own = (uint32_t)i == cur, afford = p->gold + trade >= price;
@@ -34,6 +35,7 @@ static void gear_shop(int armor)
             if (p->gold + trade < price) { say("|12You can't afford it, even with your trade-in.|07\n"); pausekey(); continue; }
             if ((uint32_t)pick < cur && !yesno("|07That's a step down from what you have. Buy it anyway?")) continue;
             p->gold = p->gold + trade - price;
+            snd_sfx(SFX_ANVIL);
             if (armor) p->armor = (uint32_t)pick; else p->weapon = (uint32_t)pick;
             say("|10The smith hands over a fine %s.|07\n", g[pick].name);
             db_save(p);
@@ -44,17 +46,17 @@ static void gear_shop(int armor)
 
 void weapons_armor(void)
 {
-    place_intro("equipment");
+    place_intro("equipment", NULL);
     for (;;) {
         char k;
         cls();
         status_bar();
-        header("Weapons & Armour");
+        header("Weapons & Armor");
         say("  |07Hammers ring on anvils. %s\n\n", world_event() == EV_CARAVAN ? "|14The caravan's wares are on sale today!|07" : "");
-        say("  |07Weapon: |15%s|07 |08(+%u attack)|07   Armour: |15%s|07 |08(+%u defense)|07\n\n",
+        say("  |07Weapon: |15%s|07 |08(+%u attack)|07   Armor: |15%s|07 |08(+%u defense)|07\n\n",
             WEAPONS[g_me.weapon].name, WEAPONS[g_me.weapon].value, ARMOR[g_me.armor].name, ARMOR[g_me.armor].value);
         opt('W', "Browse weapons");
-        opt('A', "Browse armour");
+        opt('A', "Browse armor");
         opt('R', "Return to town");
         say("\n |15Your choice|08:|07 ");
         k = getkey("WAR");
@@ -88,6 +90,7 @@ static void buy_item(const char *what, uint32_t price, uint32_t *count, uint32_t
     if (n <= 0) return;
     g_me.gold -= (uint32_t)n * price;
     *count += (uint32_t)n;
+    snd_sfx(SFX_GOLD);
     say("|10Bought %ld %s.|07\n", n, what);
     db_save(&g_me);
     pausekey();
@@ -95,7 +98,7 @@ static void buy_item(const char *what, uint32_t price, uint32_t *count, uint32_t
 
 void healer(void)
 {
-    place_intro("itemshop");
+    place_intro("itemshop", "The Healer and Apothecary");
     for (;;) {
         Player *p = &g_me;
         uint32_t per = heal_cost_per_hp(p), missing = p->max_hp - p->hp, pp = potion_price(p);
@@ -130,6 +133,7 @@ void healer(void)
             if (p->gold >= missing * per) {
                 p->gold -= missing * per;
                 p->hp = p->max_hp;
+                snd_sfx(SFX_HEAL);
                 say("|10The healer's hands glow. Your wounds close.|07\n");
             } else {
                 uint32_t hp = p->gold / per;
@@ -174,6 +178,7 @@ void healer(void)
             if (n <= 0) break;
             p->gems -= (uint32_t)n;
             p->gold += (uint32_t)n * each;
+            snd_sfx(SFX_GOLD);
             say("|10Sold.|07\n");
             db_save(p);
             pausekey();

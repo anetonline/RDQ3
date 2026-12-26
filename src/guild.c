@@ -224,7 +224,7 @@ static void roster(Player *all, int na, const Guild *mine)
 
 void guild_hall(void)
 {
-    place_intro("guilds");
+    place_intro("guilds", "The Guild Hall");
     for (;;) {
         Player *all = NULL;
         int na = db_load_all(&all), n, gi;
@@ -236,7 +236,7 @@ void guild_hall(void)
         cls();
         status_bar();
         header("The Guild Hall");
-        say("  |07Banners of every colour hang from the rafters of the great hall.\n\n");
+        say("  |07Banners of every color hang from the rafters of the great hall.\n\n");
         if (gi >= 0) {
             say("  |07You belong to |15%s|07, led by %s|07.\n", g[gi].name, g[gi].leader);
             say("  |07Treasury: |14%s|07 gold -- members earn |15+%u%%|07 gold from monsters.\n\n", fmtnum(g[gi].treasury), guild_bonus_pct(&g_me));

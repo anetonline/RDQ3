@@ -25,6 +25,13 @@ add_executable(rdq3
     src/main.c
     src/door32.c
     src/ui.c
+    src/term.c
+    src/caps.c
+    src/art.c
+    src/scene.c
+    src/snd.c
+    src/sound_data.c
+    src/options.c
     src/config.c
     src/tables.c
     src/db.c
@@ -51,6 +58,8 @@ add_executable(rdq3
     src/admin.c
     src/scorehub.c
     src/embedded_art_data.c
+    src/art_data.c
+    src/music_data.c
 )
 if(WIN32)
     # icons for OpenDoors' local-console toolbar (a resource-only object is

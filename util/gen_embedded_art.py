@@ -33,6 +33,7 @@ TOPICS = {
     "itemshop": "itemshop.ans",
     "chargen": "chargen.ans",
     "cemetery": "cemetery.ans",
+    "victory": "victory.ans",
 }
 
 

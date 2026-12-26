@@ -7,7 +7,7 @@ strong enough, and you might be the one to end it.
 ## Your hero
 
 The first time you enter you create a hero. The name must be unique on your
-BBS; you can colour it with `|01` to `|15` codes (for example `|12Sir |14Galen`).
+BBS; you can color it with `|01` to `|15` codes (for example `|12Sir |14Galen`).
 Then pick a calling:
 
 | Class | Strength | Skill |
@@ -28,11 +28,11 @@ you've been in the dungeon.
 
 Fight in the **Dark Forest** for gold and experience. When you have enough
 experience, the **Training Hall** says so: beat your master to rise a level
-(more hit points, strength and defence). You can try once a day; a master
+(more hit points, strength and defense). You can try once a day; a master
 doesn't kill you, you just limp out with 1 hit point. There are **twelve
 levels**.
 
-Spend gold at **Weapons & Armour**. The smith takes your old gear in trade for
+Spend gold at **Weapons & Armor**. The smith takes your old gear in trade for
 half its price. Keep your gold in the **Royal Bank**: gold on hand is lost when
 you die, stolen by pickpockets, and taken by heroes who beat you. The bank pays
 1% interest a day.
@@ -47,14 +47,26 @@ Each round you choose:
 - **B**omb: a burst of fire whose damage depends on your level, not your weapon.
 - **R**un: Rogues get away most often. Some fights can't be fled.
 
-Your strength plus your weapon decide how hard you hit; your defence plus your
-armour soak up blows; agility helps you dodge. You can carry at most
+Your strength plus your weapon decide how hard you hit; your defense plus your
+armor soak up blows; agility helps you dodge. You can carry at most
 **6 potions, 1 elixir and 5 bombs**, so a long fight is a matter of timing.
+
+Hanging up is no way out: your foe gets one last blow, and if that kills you,
+you're dead. Hanging up on a duel counts as running away.
+
+### Pictures, music and sound
+
+With 256 colors or more, places, battles and jousts are shown as pictures: in full HD in
+**SyncTERM 2.0** (in a window, Screen Mode 80x25), and in blocks of color in
+other terminals. SyncTERM also plays sound effects (1.10 and later) and music
+(2.0). The first time you meet a foe in HD its picture is sent to your
+SyncTERM, which keeps it for next time. **O** in town has the settings, and
+tells you if something is keeping HD off.
 
 ## Death
 
 If you die you lose half the gold you were carrying and a tenth of your
-experience towards the next level, and you wake in the **Cemetery**:
+experience toward the next level, and you wake in the **Cemetery**:
 
 - pay the gravedigger to dig you out (from your purse or the bank, up to three
   times a day; you rise with half your hit points),
@@ -69,7 +81,7 @@ experience towards the next level, and you wake in the **Cemetery**:
 | D | Dungeon Depths | Twenty floors, tougher and better paid than the forest. |
 | L | Dragon Lair | Wild dragons from level 8; the Red Dragon at level 12. |
 | T | Training Hall | Beat your master to rise a level. |
-| W | Weapons & Armour | Twelve weapons and twelve suits of armour. |
+| W | Weapons & Armor | Twelve weapons and twelve suits of armor. |
 | H | Healer & Apothecary | Healing, potions, elixirs, fire bombs, iron keys, and gem tonics. |
 | B | Royal Bank | Deposit, withdraw, and send gold to another hero (5% fee). |
 | I | Traveler's Inn | Rent a room, hire a companion, hear the bard. |
@@ -81,6 +93,7 @@ experience towards the next level, and you wake in the **Cemetery**:
 | M | Mail & News | Letters, today's and yesterday's news, the Hall of Fame. |
 | V | View Rankings | Heroes on this BBS, and the InterBBS boards. |
 | Y | Your Stats | Your record and achievements. |
+| O | Options | Display, pictures, sound and music. |
 | X | Leave the Realm | Quit for today. |
 
 ### The Dungeon Depths
@@ -118,7 +131,7 @@ For a fee a companion follows you until midnight:
 ### The Rusty Flagon
 
 **Gossip** is the day's news. Downstairs, the **Dragon Casino** has slots,
-roulette (red/black, even/odd, or a single number at 36 to 1) and dragon dice;
+roulette (red/black, even/odd, or a single number for 36 times your bet) and dragon dice;
 bets grow with your level, and the house keeps its edge. **Bram the smith**
 will arm-wrestle you once a day for a stake. The **barkeep**, for a price,
 will let you into a sleeping hero's room.
@@ -129,7 +142,7 @@ Three passes. Each pass, choose where to **aim** your lance and where to hold
 your **shield**: high, middle or low. A lance that meets a shield is turned
 aside. Otherwise it scores 2 points high or 1 point middle or low, and a low
 hit might throw your opponent from the saddle and win outright. Every knight
-favours one guard, so watch for it. After 10 wins you can challenge **Lady
+favors one guard, so watch for it. After 10 wins you can challenge **Lady
 Ysmay of the Silver Lance**, the arena champion, once a day. Unseat her and
 you're **Champion of the Lists**. No jousting on stormy days.
 
@@ -185,7 +198,7 @@ cave is open. The Red Dragon:
 
 - costs three fights to reach, and you can face it once a day,
 - can't be fled,
-- has a terrible fire breath that goes straight through armour.
+- has a terrible fire breath that goes straight through armor.
 
 Go in at full health with a full belt of potions, your elixir and your skill
 uses, hire a companion that day, and if you can, wait for a day the news says
@@ -208,4 +221,5 @@ network boards alongside your own BBS:
 
 ---
 
-RDQ3's ANSI art is by cozmo of Lunatics Unleashed BBS.
+The title screen, the Town Square menu and the armory are ANSI art by cozmo of
+Lunatics Unleashed BBS.

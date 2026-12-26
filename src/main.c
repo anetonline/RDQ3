@@ -2,6 +2,8 @@
  * reporting to the A-Net Score Hub. */
 #include "../include/rdq3.h"
 #include "OpenDoor.h"
+#include "snd.h"
+#include <signal.h>
 #ifdef _WIN32
 #include <process.h>
 #define getpid _getpid
@@ -32,6 +34,7 @@ static void before_exit(void)
 {
     if (g_session_live && g_have_me) {
         Player cur;
+        fight_hangup();
         /* keep what's on disk if an admin deleted or reset us meanwhile */
         if (db_find(g_me.name, &cur)) {
             db_set_online(&g_me, 0);
@@ -41,6 +44,7 @@ static void before_exit(void)
         }
     }
     g_session_live = 0;
+    ui_stop();
     hub_spawn_sync();
 }
 
@@ -50,6 +54,10 @@ int main(int argc, char *argv[])
         int rc = hub_cli(argc, argv);             /* -hub enroll|sync|test: sysop tools, no session */
         if (rc >= 0) return rc;
     }
+#ifndef _WIN32
+    /* a caller hanging up must read as lost carrier, not kill the door */
+    signal(SIGPIPE, SIG_IGN);
+#endif
     srand((unsigned)(time(NULL) ^ (getpid() << 8)));
     door32_init(&g_door, argc, argv);
     ui_init();
@@ -62,14 +70,17 @@ int main(int argc, char *argv[])
     hub_spawn_sync();
     world_event();                                /* today's world event, rolled once a day */
 
+    ui_start();
+    if (db_find_user(g_door.user_name, &g_me)) ui_settings();   /* a returning hero's choices, from the title on */
+    snd_music(MUS_TITLE);
     cls();
-    if (art_available("intro")) { show_art("intro"); od_get_key(TRUE); }   /* full screen: no prompt line */
+    if (art_available("intro")) { show_art("intro"); anykey(); }   /* full screen: no prompt line */
     else {
         header("Red Dragon Quest III");
         say("\n          |07A door game of swords, sorcery and one very large dragon.\n"
             "                            |08version %s|07\n"
-            "\n            |07Game by StingRay of A-Net Online. ANSI art by cozmo of\n"
-            "                          |07Lunatics Unleashed BBS.|07\n", RDQ3_VERSION_STR);
+            "\n            |07Game by StingRay of A-Net Online. Title, town and armory\n"
+            "            |07ANSI by cozmo of Lunatics Unleashed BBS.|07\n", RDQ3_VERSION_STR);
         pausekey();
     }
 
@@ -85,6 +96,7 @@ int main(int argc, char *argv[])
         g_have_me = 0;
         od_exit(0, FALSE);
     }
+    ui_settings();
     db_set_online(&g_me, 1);
     db_save(&g_me);
     db_unlock();

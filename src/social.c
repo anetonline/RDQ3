@@ -12,7 +12,7 @@ static void send_mail(void)
     ask_text("", text, sizeof text);
     if (!text[0]) return;
     {
-        char clean[160];                       /* no colour codes in letters */
+        char clean[160];                       /* no color codes in letters */
         strip_pipes(text, clean, sizeof clean);
         mail_send(t.name, g_me.name, "%s", clean);
     }

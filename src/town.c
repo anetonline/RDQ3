@@ -1,5 +1,6 @@
 /* RDQ3 -- the Town Square, the daily reset and achievements. */
 #include "../include/rdq3.h"
+#include "snd.h"
 #include "OpenDoor.h"
 
 const char *ACHIEVEMENTS[] = {
@@ -48,6 +49,7 @@ void check_achievements(Player *p)
             p->achievements |= 1u << i;
             dash = strstr(ACHIEVEMENTS[i], " --");
             snprintf(title, sizeof title, "%.*s", dash ? (int)(dash - ACHIEVEMENTS[i]) : 40, ACHIEVEMENTS[i]);
+            snd_sfx(SFX_GEM);
             say("\n|13*** Achievement unlocked: |15%s|13 ***|07\n", title);
             news("%s|07 earned the achievement |13%s|07.", p->name, title);
         }
@@ -123,16 +125,17 @@ static void town_menu(void)
     status_bar();
     if (art) {
         /* main.ans fills rows 3-21 under the 2-line status bar. Its menu box
-         * keeps two free spots, used for the admin item (row 18, column 54)
-         * and the letters notice (row 19, column 28), so the worst case still
-         * fits in 23 rows: the sysop's local window shows only 23, under
+         * keeps two free rows, used for Options and the admin item (column
+         * 54) and the letters notice (row 19, column 28), so the worst case
+         * still fits in 23 rows: the sysop's local window shows only 23, under
          * OpenDoors' own status bar. Then back to the line after the art. */
         int m = mail_count(g_me.name);
         show_art("main");
-        if (g_door.is_admin) say_raw("\x1b[18;54H\x1b[1;30m(\x1b[1;33m!\x1b[1;30m)\x1b[0;32m Sysop Center\x1b[0m");
+        say_raw("\x1b[18;54H\x1b[1;30m(\x1b[1;33mO\x1b[1;30m)\x1b[0;32m Options\x1b[0m");
+        if (g_door.is_admin) say_raw("\x1b[19;54H\x1b[1;30m(\x1b[1;33m!\x1b[1;30m)\x1b[0;32m Sysop Center\x1b[0m");
         if (m) {
             say_raw("\x1b[19;28H");
-            say("|13You have %d letter%s waiting (M).|07", m, m == 1 ? "" : "s");
+            say("|13%d letter%s waiting (M)|07", m, m == 1 ? "" : "s");
         }
         say_raw("\x1b[22;1H");
     } else {
@@ -141,11 +144,11 @@ static void town_menu(void)
         opt2('D', "Dungeon Depths", 'J', "Jousting Arena");
         opt2('L', "Dragon Lair", 'G', "Guild Hall");
         opt2('T', "Training Hall", 'A', "Attack a Player");
-        opt2('W', "Weapons & Armour", 'Q', "Quest Board");
+        opt2('W', "Weapons & Armor", 'Q', "Quest Board");
         opt2('H', "Healer & Apothecary", 'M', "Mail & News");
         opt2('B', "Royal Bank", 'V', "View Rankings");
         opt2('I', "Traveler's Inn", 'Y', "Your Stats");
-        opt2('X', "Leave the realm", 0, "");
+        opt2('O', "Options", 'X', "Leave the realm");
     }
     if (ev != EV_NONE) say(" |08Today:|07 %s\n", world_event_text(ev));
     if (!art) {
@@ -156,16 +159,18 @@ static void town_menu(void)
     say(" |15Your choice|08:|07 ");
 }
 
-/* Shown as the player leaves.  All of RDQ3's ANSI art is cozmo's work. */
+/* Shown as the player leaves.  The title screen, the Town Square menu
+ * and the armory are cozmo's ANSI. */
 void show_credits(void)
 {
+    snd_music(MUS_TITLE);
     cls();
     header("Red Dragon Quest III");
     say("\n\n|07          Thanks for playing, |15%s|07. The realm will be here tomorrow.\n\n", g_me.name);
     say("|08          -------------------------------------------------------\n\n");
     say("|07                  Game by |15StingRay|07 of |11A-Net Online BBS\n");
     say("|08                          https://a-net.online\n\n");
-    say("|07                     ANSI art by |15cozmo|07 of\n");
+    say("|07        Title screen, Town Square and armory ANSI by |15cozmo|07 of\n");
     say("|12                         Lunatics Unleashed BBS\n");
     say("|08                lunaticsunleashed.ddns.net  (telnet 2333)\n\n");
     say("|08          -------------------------------------------------------\n");
@@ -193,8 +198,9 @@ void town_square(void)
         daily_reset(&g_me);                     /* a session that runs past midnight */
         check_achievements(&g_me);
         db_save(&g_me);
+        snd_music(MUS_TOWN);
         town_menu();
-        k = getkey(g_door.is_admin ? "FDLTWHBIRJGAQMVYX!?" : "FDLTWHBIRJGAQMVYX?");
+        k = getkey(g_door.is_admin ? "FDLTWHBIRJGAQMVYXO!?" : "FDLTWHBIRJGAQMVYXO?");
         say("%c\n", k);
         switch (k) {
             case 'F': forest(); break;
@@ -214,6 +220,7 @@ void town_square(void)
             case 'V': rankings(); break;
             case 'Y': show_stats(&g_me); break;
             case '!': admin_center(); if (!g_have_me) return; break;
+            case 'O': options_menu(); break;
             case '?': break;
             case 'X':
                 if (yesno("\n|07Leave the realm for today?")) { show_credits(); return; }

@@ -1,4 +1,4 @@
-# Installing RDQ3 2.0.1
+# Installing RDQ3 2.1.0
 
 RDQ3 is a native door for any BBS that can launch an external program with a
 `DOOR32.SYS` or `DOOR.SYS` drop file: Synchronet, Mystic, ANetBBS and most
@@ -7,14 +7,21 @@ machine:
 
 | BBS machine | Archive |
 |---|---|
-| Linux x86-64 (any distribution) | `rdq3_v2.0_linux-x64-static.tar.gz` |
-| Raspberry Pi / ARM64 Linux (64-bit OS) | `rdq3_v2.0_linux-arm64-pi.tar.gz` |
-| Windows 64-bit | `rdq3_v2.0_win64.zip` |
-| Windows 32-bit | `rdq3_v2.0_win32.zip` |
+| Linux x86-64 (any distribution) | `rdq3_v2.1.0_linux-x64-static.tar.gz` |
+| Raspberry Pi / ARM64 Linux (64-bit OS) | `rdq3_v2.1.0_linux-arm64-pi.tar.gz` |
+| Windows 64-bit | `rdq3_v2.1.0_win64.zip` |
+| Windows 32-bit | `rdq3_v2.1.0_win32.zip` |
+| FreeBSD 14 or newer, 64-bit | `rdq3_v2.1.0_freebsd-x64.tar.gz` |
+| macOS 11 or newer, Apple silicon or Intel | `rdq3_v2.1.0_macos.tar.gz` |
 
-The Linux and Pi builds are fully static: no libraries to install. The
+The Linux, Pi and FreeBSD builds are fully static: no libraries to install. The
 Windows builds need only what every Windows 7 or later system already has.
-All the ANSI art (by cozmo of Lunatics Unleashed BBS) is built into the program.
+All the art and sound is built into the program. (The title screen, the Town
+Square menu and the armory are by cozmo of Lunatics Unleashed BBS.)
+
+The macOS program isn't signed with an Apple developer certificate. If macOS
+refuses to open it after a download, run this once in its folder:
+`xattr -d com.apple.quarantine rdq3`.
 
 ## Install
 

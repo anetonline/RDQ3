@@ -4,6 +4,8 @@
  * than three levels below you.  The loser dies; the winner takes half the
  * gold the loser was carrying. */
 #include "../include/rdq3.h"
+#include "art_ids.h"
+#include "snd.h"
 
 typedef struct { uint32_t gold_taken; char by[NAME_LEN]; int won; uint32_t gold_gain; int void_fight; } PvpResult;
 
@@ -26,6 +28,22 @@ static void apply_victim(Player *t, void *ctx)
     }
 }
 
+/* the attacker lost: the rival gets half the gold they carried (already gone
+ * from the attacker, see mark_dead), and a letter about it */
+static char g_rival[NAME_LEN];
+static uint32_t g_purse;
+static uint32_t pay_rival(int died)
+{
+    PvpResult r;
+    memset(&r, 0, sizeof r);
+    r.gold_gain = died ? g_purse : 0;
+    if (!db_update(g_rival, apply_victim, &r) || r.void_fight) return 0;
+    if (died) mail_send(g_rival, g_me.name, "%s attacked you and died for it. You took %s gold from the body.", g_me.name, fmtnum(r.gold_gain));
+    else mail_send(g_rival, g_me.name, "%s attacked you, then turned tail and ran.", g_me.name);
+    return r.gold_gain;
+}
+static void dropped(int died) { pay_rival(died); }
+
 void pvp_attack(Player *snap, int break_in)
 {
     Player *p = &g_me, t;
@@ -47,7 +65,13 @@ void pvp_attack(Player *snap, int break_in)
     if (break_in) say("\n|07You ease the door open. %s|07 wakes with a start and grabs a weapon!\n", t.name);
     else say("\n|07You track down %s|07 on the road outside town.\n", t.name);
     foe_from_player(&f, &t);
+    f.place = break_in ? PLACE_HALL : PLACE_ROAD;
+    snprintf(f.how, sizeof f.how, "was killed attacking %s", t.name);
+    snprintf(g_rival, sizeof g_rival, "%s", t.name);
+    g_purse = p->gold / 2;
+    g_fight_dropped = dropped;                    /* hanging up counts as running */
     r = fight(&f);
+    g_fight_dropped = NULL;
     memset(&res, 0, sizeof res);
     snprintf(res.by, sizeof res.by, "%.31s", p->name);
     if (r == FIGHT_WON) {
@@ -70,21 +94,15 @@ void pvp_attack(Player *snap, int break_in)
         check_achievements(p);
     } else if (r == FIGHT_FLED) {
         say("|07You live to fight another day. %s|07 will hear of this.\n", t.name);
-        mail_send(t.name, p->name, "%s attacked you, then turned tail and ran.", p->name);
-        res.won = 0;
-        res.gold_gain = 0;
-        db_update(t.name, apply_victim, &res);       /* wakes them; counts as their win */
+        pay_rival(0);                                /* wakes them; counts as their win */
+        p->pvp_losses++;
     } else {
-        char how[96];
-        res.won = 0;
-        res.gold_gain = p->gold / 2;
-        if (db_update(t.name, apply_victim, &res) && !res.void_fight) {
-            p->gold -= res.gold_gain;
-            mail_send(t.name, p->name, "%s attacked you and died for it. You took %s gold from the body.", p->name, fmtnum(res.gold_gain));
-        }
-        snprintf(how, sizeof how, "was killed attacking %s", t.name);
-        kill_player(p, how);
-        return;
+        uint32_t took;
+        mark_dead(p, f.how);
+        p->pvp_losses++;
+        took = pay_rival(1);
+        say("\n|12*** You have died. ***|07\n");
+        if (took) say("|07%s|07 takes |15%s|07 gold from your body.\n", t.name, fmtnum(took));
     }
     db_save(p);
     pausekey();
@@ -92,17 +110,18 @@ void pvp_attack(Player *snap, int break_in)
 
 void pvp_menu(void)
 {
-    place_intro("pvp");
+    place_intro("pvp", "The Dueling Road");
     for (;;) {
         Player *all = NULL, *p = &g_me;
-        int n = db_load_all(&all), i, c = 0, idx[200];
+        int n = db_load_all(&all), i, c = 0, pass, idx[200];
         long pick;
+        snd_music(MUS_TOWN);
         cls();
         status_bar();
         header("Attack a Player");
         say("  |07Attacks left today: |15%u|07.  The loser dies; the winner takes half the gold\n"
             "  |07the loser was carrying. Heroes asleep at the Inn can't be reached from here.\n\n", p->pvp_left);
-        for (i = 0; i < n && c < 200; i++) {
+        for (pass = 0; pass < 2; pass++) for (i = 0; i < n && c < 200; i++) {     /* those you can fight first */
             Player *t = &all[i];
             const char *why = NULL;
             if (!strcmp(t->name, p->name)) continue;
@@ -110,11 +129,11 @@ void pvp_menu(void)
             else if (db_is_online(t)) why = "in the realm now";
             else if (t->flags & PF_RESTING) why = "asleep at the Inn";
             else if (t->level + 3 < p->level) why = "beneath you";
-            if (c < 18) {
-                say("  %s%2d|08) |07", why ? "|08" : "|14", c + 1);
-                name_padded(t->name, 26);
-                say(" |08lvl |15%2u |11%-8s|07 %s\n", t->level, CLASS_NAME[t->cls % CLS_COUNT], why ? why : "");
-            }
+            if ((why != NULL) != pass) continue;
+            if (c && c % 13 == 0) pausekey();
+            say("  %s%3d|08) |07", why ? "|08" : "|14", c + 1);
+            name_padded(t->name, 26);
+            say(" |08lvl |15%2u |11%-8s|07 %s\n", t->level, CLASS_NAME[t->cls % CLS_COUNT], why ? why : "");
             idx[c++] = why ? -1 : i;
         }
         if (!c) { say("  |08No other heroes walk the realm yet.|07\n"); pausekey(); free(all); return; }

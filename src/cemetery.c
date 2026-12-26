@@ -1,10 +1,11 @@
 /* RDQ3 -- death and the Cemetery.  Dying costs half the gold you carry and
- * a tenth of your experience towards the next level.  The dead can pay the
+ * a tenth of your experience toward the next level.  The dead can pay the
  * gravedigger (three times a day), pray once for a free return, or wait:
  * every dead hero rises at dawn. */
 #include "../include/rdq3.h"
+#include "snd.h"
 
-void kill_player(Player *p, const char *how)
+uint32_t mark_dead(Player *p, const char *how)
 {
     uint32_t lost = p->gold / 2;
     p->gold -= lost;
@@ -18,6 +19,12 @@ void kill_player(Player *p, const char *how)
     p->companion = 0;
     db_save(p);
     news("%s|07 %s.", p->name, how);
+    return lost;
+}
+
+void kill_player(Player *p, const char *how)
+{
+    uint32_t lost = mark_dead(p, how);
     say("\n|12*** You have died. ***|07\n");
     if (lost) say("|07Scavengers pick |15%s|07 gold from your corpse before the gravediggers arrive.\n", fmtnum(lost));
     pausekey();
@@ -32,20 +39,22 @@ static void revive(Player *p, uint32_t hp_pct)
 {
     p->flags &= ~PF_DEAD;
     p->hp = p->max_hp * hp_pct / 100;
+    snd_sfx(SFX_HEAL);
     if (!p->hp) p->hp = 1;
     db_save(p);
 }
 
 int cemetery(void)
 {
+    if (g_me.flags & PF_DEAD) { snd_music(MUS_DUNGEON); snd_sfx(SFX_TOLL); place_page("cemetery", "The Cemetery"); }
     for (;;) {
         Player *p = &g_me;
         uint32_t cost = revive_cost(p);
         char k, t[96];
         if (!(p->flags & PF_DEAD)) return 1;
+        snd_music(MUS_DUNGEON);
         cls();
-        if (art_available("cemetery")) show_art("cemetery");
-        else header("The Cemetery");
+        header("The Cemetery");
         say("\n  |07You drift among the headstones, a pale shade. The living can't see you.\n\n");
         snprintf(t, sizeof t, "Pay the gravedigger to dig you out |08(%s gold, %u left today)|07", fmtnum(cost), p->revives_today < 3 ? 3 - p->revives_today : 0);
         opt('P', t);

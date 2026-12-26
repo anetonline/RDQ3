@@ -12,6 +12,7 @@
 #define HOF_FILE    DATA_DIR "/halloffame.txt"
 #define WIN_FILE    DATA_DIR "/winner.txt"
 #define MAIL_DIR    DATA_DIR "/mail"
+#define MAIL_PATH   160
 
 /* days since 1970-01-01 in the BBS's local calendar */
 uint32_t today(void)
@@ -136,20 +137,38 @@ void show_news(int days_back)
 }
 
 /* ---- mail ---- */
+/* one file a hero: letters and digits as they are, a space as _, anything
+ * else as =hex, so "Al-X" and "Al.X" don't share a mailbox */
 static void mail_path(const char *name, char *out, size_t n)
 {
-    char vis[NAME_LEN + 1], safe[NAME_LEN + 1];
+    char vis[NAME_LEN + 1], safe[NAME_LEN * 3 + 1];
     size_t i, o = 0;
     strip_pipes(name, vis, sizeof vis);
-    for (i = 0; vis[i] && o < NAME_LEN; i++)
-        safe[o++] = isalnum((unsigned char)vis[i]) ? (char)tolower((unsigned char)vis[i]) : '_';
+    for (i = 0; vis[i]; i++) {
+        unsigned char c = (unsigned char)vis[i];
+        if (isalnum(c) || c == ' ') safe[o++] = c == ' ' ? '_' : (char)tolower(c);
+        else o += (size_t)sprintf(safe + o, "=%02x", c);
+    }
     safe[o] = 0;
     snprintf(out, n, "%s/%s.txt", MAIL_DIR, o ? safe : "_");
 }
 
+/* 2.0 wrote every such character as _: collect letters left under that name,
+ * unless it's another hero's */
+static void mail_adopt(const char *name)
+{
+    char vis[NAME_LEN + 1], old[MAIL_PATH], cur[MAIL_PATH];
+    size_t i;
+    strip_pipes(name, vis, sizeof vis);
+    for (i = 0; vis[i]; i++) if (!isalnum((unsigned char)vis[i])) vis[i] = ' ';
+    mail_path(vis, old, sizeof old);
+    mail_path(name, cur, sizeof cur);
+    if (strcmp(old, cur) && access(old, 0) == 0 && access(cur, 0) != 0 && !db_find(vis, NULL)) rename(old, cur);
+}
+
 void mail_send(const char *to, const char *from, const char *fmt, ...)
 {
-    char path[96], text[600];
+    char path[MAIL_PATH], text[600];
     FILE *f;
     va_list ap;
     size_t i;
@@ -159,17 +178,21 @@ void mail_send(const char *to, const char *from, const char *fmt, ...)
     for (i = 0; text[i]; i++) if (text[i] == '\n' || text[i] == '\r' || text[i] == '\t') text[i] = ' ';
     mkdir_p(MAIL_DIR);
     mail_path(to, path, sizeof path);
+    if (!db_lock()) return;
     f = fopen(path, "a");
-    if (!f) return;
-    fprintf(f, "%s\t%s\n", from, text);
-    fclose(f);
+    if (f) {
+        fprintf(f, "%s\t%s\n", from, text);
+        fclose(f);
+    }
+    db_unlock();
 }
 
 int mail_count(const char *name)
 {
-    char path[96], line[800];
+    char path[MAIL_PATH], line[800];
     FILE *f;
     int n = 0;
+    mail_adopt(name);
     mail_path(name, path, sizeof path);
     f = fopen(path, "r");
     if (!f) return 0;
@@ -193,33 +216,56 @@ void mail_clear_all(void)
     closedir(d);
 }
 
+/* The letters stay in the file until you've seen them all, so hanging up
+ * halfway loses none; then only the ones you saw go, so one that arrived
+ * while you were reading stays too. */
 void mail_read(const char *name)
 {
-    char path[96], line[800];
-    FILE *f;
-    int n = 0;
-    char taken[110];
+    char path[MAIL_PATH], tmp[MAIL_PATH + 8], line[800];
+    FILE *f, *o;
+    int n = 0, lines = 0, i;
+    char (*box)[800] = NULL;
     mail_path(name, path, sizeof path);
     cls();
     header("Your Mail");
-    /* take the mailbox first, so a letter arriving while you read isn't lost */
-    snprintf(taken, sizeof taken, "%s.%d", path, g_door.node);
-    rename(path, taken);
-    f = fopen(taken, "r");
-    if (f) {
-        while (fgets(line, sizeof line, f)) {
-            char *tab = strchr(line, '\t');
-            if (!tab) continue;
-            *tab = 0;
-            tab[1 + strcspn(tab + 1, "\r\n")] = 0;
-            say("\n  |08From:|07 %s|07\n  %s|07\n", line, tab + 1);
-            if (++n % 6 == 0) pausekey();
+    if (db_lock()) {                                    /* a copy to read from */
+        f = fopen(path, "r");
+        if (f) {
+            while (lines < 500 && fgets(line, sizeof line, f)) {
+                char (*more)[800] = realloc(box, (size_t)(lines + 1) * sizeof *box);
+                if (!more) break;
+                box = more;
+                memcpy(box[lines++], line, sizeof line);
+            }
+            fclose(f);
         }
-        fclose(f);
-        remove(taken);
+        db_unlock();
     }
+    for (i = 0; i < lines; i++) {
+        char *tab = strchr(box[i], '\t');
+        if (!tab) continue;
+        *tab = 0;
+        tab[1 + strcspn(tab + 1, "\r\n")] = 0;
+        if (n && n % 5 == 0) pausekey();
+        say("\n  |08From:|07 %s|07\n  %s|07\n", box[i], tab + 1);
+        n++;
+    }
+    free(box);
     if (!n) say("  |08No letters today.|07\n");
     pausekey();
+    if (!lines || !db_lock()) return;
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    f = fopen(path, "r");
+    o = f ? fopen(tmp, "w") : NULL;
+    if (o) {
+        int left = 0;
+        for (i = 0; fgets(line, sizeof line, f); i++) if (i >= lines) { fputs(line, o); left++; }
+        fclose(f);
+        fclose(o);
+        remove(path);
+        if (left) rename(tmp, path); else remove(tmp);
+    } else if (f) fclose(f);
+    db_unlock();
 }
 
 /* ---- Hall of Fame and the win state ---- */

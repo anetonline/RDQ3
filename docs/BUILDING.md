@@ -1,7 +1,7 @@
 # Building RDQ3
 
 RDQ3 is a standard CMake project in C99. OpenDoors is vendored under
-`third_party/OpenDoors/` (a plain copy, nothing to initialise) and is built as
+`third_party/OpenDoors/` (a plain copy, nothing to initialize) and is built as
 part of the same CMake run.
 
 The bundled copy is OpenDoors commit `2325949` with one fix applied,
@@ -48,13 +48,40 @@ plain GUI library builds but refuses to start under a console. The only DLLs
 used ship with Windows (including `WINHTTP` for the score hub). With Wine
 installed, `wine build-win/rdq3.exe -L` gives a quick local test.
 
+## FreeBSD and macOS
+
+GitHub builds and plays these two (`.github/workflows/build.yml`) and keeps them
+as the artifacts `rdq3-freebsd` and `rdq3-macos`. To package them too, before
+`util/make_release.sh`:
+
+    gh run download RUN_ID -n rdq3-freebsd -D build-freebsd
+    gh run download RUN_ID -n rdq3-macos -D build-macos
+    chmod +x build-freebsd/rdq3 build-macos/rdq3
+
+A full release is seven files: six programs and the source.
+
 ## Art
 
 The ANSI screens are compiled into the program from `art-src/*.ans`. After
 editing one, run `python3 util/gen_embedded_art.py` (it rewrites
 `src/embedded_art_data.c`) and rebuild. `util/check_art_map.sh` lists the
 expected files. Art that the game no longer uses is kept in
-`dev-history/art/`.
+`dev-history/art/`. The title, Town Square and armory (`intro`, `main`,
+`weapon`) are cozmo's; the rest are written by `python3 tools/make_art.py --ansi`
+from the pictures in `tools/scenes.py`.
+
+## Pictures, sound and tests
+
+The pictures are in `src/art_data.c`, made by `python3
+tools/make_art.py` (needs numpy and Pillow; about ten minutes the first time,
+then only what changed). Monsters are in `tools/foes.py`, places in
+`tools/places.py`, effects in `tools/effects.py`, the locations' pictures in
+`tools/scenes.py`. The music is `src/music_data.c`, made by `python3
+tools/make_music.py`. The sound effects are `src/sound_data.c`, made by `python3
+tools/make_sounds.py` (needs numpy and ffmpeg).
+
+`python3 tests/play.py build/rdq3` calls the built program over a socket and
+plays it: plain ANSI, HD in every character size, and hang-ups.
 
 ## Source layout
 
@@ -62,7 +89,11 @@ expected files. Art that the game no longer uses is kept in
 |---|---|
 | `src/main.c` | Start-up, the exit hook, score reporting |
 | `src/door32.c` | OpenDoors session start-up, drop-file fixes, admin rights |
-| `src/ui.c` | All terminal output and input (colour codes, prompts, art) |
+| `src/ui.c` | All terminal output and input (color codes, prompts, art) |
+| `src/term.c` `caps.c` | The terminal: keys, colors, what it can do |
+| `src/scene.c` `art.c` | Battles, jousts and places as pictures |
+| `src/snd.c` | Sound effects and music (SyncTERM) |
+| `src/options.c` | The Options screen |
 | `src/config.c` | `cfg/rdq3.cfg` |
 | `src/tables.c` | Monsters, masters, gear, bosses: the balance numbers |
 | `src/db.c` | `data/players.dat`, locking, 1.0 conversion |

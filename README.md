@@ -2,25 +2,24 @@
 
 <img width="1324" height="929" alt="image" src="https://github.com/user-attachments/assets/8a8c5df4-0bbd-499b-95be-c70cbdc3790a" />
 
-
-
-# Red Dragon Quest III (RDQ3) 2.0.1
+# Red Dragon Quest III (RDQ3) 2.1.0
 
 A fantasy adventure door game for BBSes. Each player creates a hero, gets 20
 fights a day, and works up through twelve levels by hunting in the Dark
 Forest, delving the twenty-floor Dungeon Depths, jousting, questing and
-duelling the other heroes on the board. Somewhere past level 12 waits the Red
+dueling the other heroes on the board. Somewhere past level 12 waits the Red
 Dragon. Slay it and you win the game.
 
 Players on different BBSes compete on shared InterBBS leaderboards through the
-**A-Net Score Hub** the same hub PUMPKO,
+**A-Net Score Hub**, the same hub PUMPKO,
 ANetRACE, ANetCHESS and ANetPRISM use.
 
 By StingRay of A-Net Online, https://a-net.online
 
-**All of RDQ3's ANSI art is by cozmo of Lunatics Unleashed BBS**
-(lunaticsunleashed.ddns.net, telnet port 2333, SSH port 2222): the title
-screen, the Town Square menu and every location screen.
+**The title screen, the Town Square menu and the armory are ANSI art by cozmo
+of Lunatics Unleashed BBS** (lunaticsunleashed.ddns.net, telnet port 2333, SSH
+port 2222). Every other picture and all the sounds are made by the scripts in
+`tools/`.
 
 ## Where to start
 
@@ -32,9 +31,45 @@ screen, the Town Square menu and every location screen.
 | Building from source | [docs/BUILDING.md](docs/BUILDING.md) |
 
 Builds are provided for Linux x86-64 (static), Raspberry Pi / ARM64 Linux
-(static), Windows 64-bit and Windows 32-bit. RDQ3 works with any BBS that
+(static), Windows 64-bit and 32-bit, FreeBSD and macOS. RDQ3 works with any BBS that
 launches native doors with a DOOR32.SYS or DOOR.SYS drop file (Synchronet,
 Mystic, ANetBBS and most others).
+
+## What's new in 2.1.0
+
+- **Battles you can see.** Your hero (warrior, rogue or mage, man or woman)
+  faces every one of the game's 100-odd monsters, masters, bosses and dragons,
+  with sword blows, spells, bombs, arrows and dragon fire, in the forest, the
+  dungeon, the Red Dragon's lair and more. In **HD** in SyncTERM 2.0, and in
+  24-bit color or 256 colors in any terminal that has them. Everyone else gets
+  the classic text fight.
+- **A picture for every place**: the tavern, the casino, the dungeon gate, the
+  Red Dragon on his gold and more, 18 in all, in the same qualities. Callers
+  with 16 colors get them as ANSI.
+- **A joust you can watch**: two knights, two lances, and a crowd.
+- **Music and sound** in SyncTERM: seven pieces of music (2.0) and 37 sound
+  effects (1.10 and later): steel on steel, dragon fire, hoofbeats, coins.
+  Every foe has a voice.
+- **Options** (O in town): display, pictures, sound, music.
+  If your SyncTERM can't show HD, this screen says what to change.
+- Every monster strikes in its own way: wolves bite, archers shoot.
+- **FreeBSD and macOS versions.**
+- Enter attacks. Potions and elixirs aren't wasted when you aren't hurt.
+
+**Fixed**
+
+- Hanging up in a fight was a free escape. The foe now gets one more blow, and
+  a duel you hang up on counts as running away.
+- Hanging up while reading mail lost the letters.
+- Two heroes whose names differed only in punctuation shared a mailbox.
+- Skill and bomb messages showed the damage before your Squire's help or a
+  rival's armor.
+- Dying in a duel cost three quarters of your gold instead of half.
+- Dying to a stair guard named the wrong floor in the news.
+- Wild dragons didn't count as monsters slain.
+- A hero reborn after the Red Dragon kept quests meant for level 12.
+- Attack a Player listed only 18 heroes.
+- The door starts when the path to DOOR32.SYS is longer than 59 characters.
 
 ## What's new in 2.0.1
 
@@ -74,7 +109,7 @@ gone.
 - Any character named "sysop" or "admin" got the Admin Center. Admin rights now
   come only from the BBS: the caller's BBS user name, or their security level.
 - A new player who typed an existing hero's name took over that hero. Names are
-  now unique (case and colour codes ignored) and every hero belongs to one BBS
+  now unique (case and color codes ignored) and every hero belongs to one BBS
   user.
 - Player files had no locking between nodes. All player changes now go through
   one locked file; one hero can't be in the game on two nodes at once, and
@@ -84,7 +119,7 @@ gone.
   door now notices the hang-up and exits at once, saving the hero first.
 - The Windows build could quit at start-up with "Unable to access serial port"
   on BBSes that launch local sessions. Fixed.
-- The sysop's local window on Windows showed raw colour codes. It now shows the
+- The sysop's local window on Windows showed raw color codes. It now shows the
   game as the caller sees it.
 
 **InterBBS**

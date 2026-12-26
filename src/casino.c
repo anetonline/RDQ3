@@ -2,6 +2,7 @@
  * dragon dice (craps).  Bets scale with your level; the house keeps a
  * small edge on every game (the green 0 in roulette, the slot odds). */
 #include "../include/rdq3.h"
+#include "snd.h"
 
 static const char *REEL[5] = { "DRAGON", " GEM  ", "CROWN ", "SWORD ", "SHIELD" };
 
@@ -25,6 +26,7 @@ static void payout(uint32_t bet, uint32_t mult, const char *game)
     uint64_t win = (uint64_t)bet * mult;
     if (win > 4000000000u - g_me.gold) win = 4000000000u - g_me.gold;
     g_me.gold += (uint32_t)win;
+    if (mult >= 5) snd_jingle(1); else snd_sfx(SFX_GOLD);
     g_me.gold_won += (uint32_t)(win - bet);
     quest_progress(Q_GOLD, (uint32_t)(win - bet));
     say("|14You win |15%s|14 gold!|07\n", fmtnum((uint32_t)(win - bet)));
@@ -38,7 +40,7 @@ static void slots(void)
     if (!bet) return;
     g_me.gold -= bet;
     say("\n|07You pull the lever...");
-    for (i = 0; i < 3; i++) { r[i] = rand() % 5; sleep_ms(250); say(" |14[%s]|07", REEL[r[i]]); }
+    for (i = 0; i < 3; i++) { r[i] = rand() % 5; sleep_ms(300); snd_sfx(SFX_CLICK); say(" |14[%s]|07", REEL[r[i]]); }
     say("\n");
     if (r[0] == r[1] && r[1] == r[2]) payout(bet, r[0] == 0 ? 10 : 5, "slots");
     else if (r[0] == r[1] || r[1] == r[2]) payout(bet, 2, "slots");
@@ -54,9 +56,9 @@ static void roulette(void)
     char k;
     long pick = -1;
     say("\n");
-    opt('C', "Red or black -- pays 2 to 1");
-    opt('E', "Even or odd  -- pays 2 to 1");
-    opt('N', "One number   -- pays 36 to 1");
+    opt('C', "Red or black -- pays double");
+    opt('E', "Even or odd  -- pays double");
+    opt('N', "One number   -- pays 36 times your bet");
     opt('Q', "Back");
     say("  |15Your play?|07 ");
     k = getkey("CENQ");
@@ -69,7 +71,7 @@ static void roulette(void)
     if (!bet) return;
     g_me.gold -= bet;
     say("|07The wheel spins... ");
-    sleep_ms(600);
+    { int i; for (i = 0; i < 9; i++) { snd_sfx(SFX_CLICK); sleep_ms(40 + i * 14); } }
     num = rand() % 37;
     red = num && ((num <= 10 || (num >= 19 && num <= 28)) ? num % 2 == 1 : num % 2 == 0);
     say("|%02d%d %s|07\n", num == 0 ? 10 : red ? 12 : 15, num, num == 0 ? "green" : red ? "red" : "black");
@@ -84,6 +86,7 @@ static void roulette(void)
 static int roll2(void)
 {
     int a = 1 + rand() % 6, b = 1 + rand() % 6;
+    snd_sfx(SFX_DICE);
     say("|07You roll |15%d|07 and |15%d|07: |14%d|07\n", a, b, a + b);
     return a + b;
 }
@@ -103,8 +106,8 @@ static void dice(void)
         point = t;
         say("|07Your point is |14%d|07.\n", point);
         for (;;) {
-            say("|08Press a key to roll...|07");
-            pausekey();
+            say("|08Press a key to roll... |07");
+            anykey();
             t = roll2();
             if (t == point) { payout(bet, 2, "dice"); break; }
             if (t == 7) { say("|12Seven -- the dragon takes your gold.|07\n"); break; }
@@ -116,7 +119,7 @@ static void dice(void)
 
 void casino(void)
 {
-    place_intro("casino");
+    place_intro("casino", "The Dragon Casino");
     for (;;) {
         char k;
         uint32_t L2 = g_me.level * g_me.level;

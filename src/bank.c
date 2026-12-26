@@ -1,6 +1,7 @@
 /* RDQ3 -- the Royal Bank.  Gold in the bank is safe from death and from
  * other players, and earns 1% a day (see daily_reset). */
 #include "../include/rdq3.h"
+#include "snd.h"
 
 /* amount prompt: ENTER = all of max, a number = that much, else -1 */
 static long long ask_amount(const char *what, uint32_t max)
@@ -50,7 +51,7 @@ static void transfer(void)
 
 void bank(void)
 {
-    place_intro("bank");
+    place_intro("bank", "The Royal Bank");
     for (;;) {
         char k;
         long long a;
@@ -76,6 +77,7 @@ void bank(void)
                 if (g_me.bank + (uint32_t)a < g_me.bank) a = (long long)(4000000000u - g_me.bank);
                 g_me.gold -= (uint32_t)a;
                 g_me.bank += (uint32_t)a;
+                snd_sfx(SFX_GOLD);
                 say("|10Deposited %s.|07\n", fmtnum((uint32_t)a));
             }
         } else {
@@ -85,6 +87,7 @@ void bank(void)
                 if (g_me.gold + (uint32_t)a < g_me.gold) a = (long long)(4000000000u - g_me.gold);
                 g_me.bank -= (uint32_t)a;
                 g_me.gold += (uint32_t)a;
+                snd_sfx(SFX_GOLD);
                 say("|10Withdrew %s.|07\n", fmtnum((uint32_t)a));
             }
         }

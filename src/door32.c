@@ -4,6 +4,8 @@
  *    BBSes write) is rewritten to 0/0, or OpenDoors treats -1 as a socket.
  *  - On Windows a comm-type-0 (local) drop file also gets its baud zeroed,
  *    or OpenDoors tries to open a serial port and quits.
+ *  - OpenDoors keeps 59 characters of the drop file's path: a DOOR32.SYS with
+ *    a longer one is read through a copy with a short name.
  *  - Carrier detection and the inactivity timeout stay ON, so a caller who
  *    hangs up never leaves the door holding the node. */
 #include "../include/rdq3.h"
@@ -62,6 +64,7 @@ static int needs_fixing(const char *path)
     ok = fgets(l1, sizeof l1, f) && fgets(l2, sizeof l2, f);
     fclose(f);
     if (!ok) return 0;
+    if (n >= sizeof od_control.info_path) return 1;
     if (atoi(l2) < 0) return 1;
 #ifdef _WIN32
     if (atoi(l1) == 0) return 1;
@@ -72,9 +75,15 @@ static int needs_fixing(const char *path)
 static int write_fixed(const char *src)
 {
     FILE *in = fopen(src, "r"), *out;
-    char line[256];
-    int n = 0;
+    char line[256], l1[64] = "", l2[64] = "";
+    int n = 0, local;
     if (!in) return 0;
+    if (!fgets(l1, sizeof l1, in) || !fgets(l2, sizeof l2, in)) { fclose(in); return 0; }
+    local = atoi(l2) < 0;                             /* a real handle is never touched */
+#ifdef _WIN32
+    if (atoi(l1) == 0) local = 1;
+#endif
+    rewind(in);
 #ifdef _WIN32
     snprintf(g_fixed_dropfile, sizeof g_fixed_dropfile, "od%ddoor32.sys", (int)getpid());
 #else
@@ -84,7 +93,8 @@ static int write_fixed(const char *src)
     if (!out) { fclose(in); g_fixed_dropfile[0] = 0; return 0; }
     while (fgets(line, sizeof line, in)) {
         n++;
-        if (n == 1 || n == 2) fputs("0\n", out);
+        if (!local) fputs(line, out);
+        else if (n == 1 || n == 2) fputs("0\n", out);
 #ifdef _WIN32
         else if (n == 3) fputs("0\n", out);
 #endif
