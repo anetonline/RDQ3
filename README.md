@@ -7,7 +7,7 @@
 <img width="1338" height="883" alt="image" src="https://github.com/user-attachments/assets/90df1e39-adce-470a-a9b5-106cca93fd43" />
 
 
-# Red Dragon Quest III (RDQ3) 2.1.1
+# Red Dragon Quest III (RDQ3) 2.1.2
 
 A fantasy adventure door game for BBSes. Each player creates a hero, gets 20
 fights a day, and works up through twelve levels by hunting in the Dark
@@ -39,6 +39,13 @@ Builds are provided for Linux x86-64 (static), Raspberry Pi / ARM64 Linux
 (static), Windows 64-bit and 32-bit, FreeBSD and macOS. RDQ3 works with any BBS that
 launches native doors with a DOOR32.SYS or DOOR.SYS drop file (Synchronet,
 Mystic, ANetBBS and most others).
+
+## What's new in 2.1.2
+
+- A picture could freeze the game for a minute (at "..."), and then HD was off
+  for the rest of the call. It happened when the line paused for a second while
+  a picture was on its way. Now the game waits and the picture arrives.
+- The dungeon's torches hang on the wall, not on the guards' shields.
 
 ## What's new in 2.1.1
 

@@ -247,9 +247,9 @@ def dungeon():
     im = paint(im, rim, C(136, 120, 112) * ((.6 + .5 * N(8, 8, 8)) * v)[..., None]); im = paint(im, arch, C(10, 8, 16) * np.ones((H, W, 1), F)); im = floor(im, 260, (110, 98, 94), 'tile', (88, 78, 78))
     for i in range(9): yy = 352 - i * 14 * (1 - i * .035); w = 150 - i * 11; m = rect(320 - w, yy - 14, 320 + w, yy); im = paint(im, m, C(130, 116, 108) * ((1.02 - i * .1) * (.65 + .5 * N(12, 5, 11)) * np.where(Y < yy - 9, 1.25, .62))[..., None])
     for ex, ey, k in ((290, 120, 1), (304, 121, 1), (344, 158, .8), (354, 158, .8), (318, 88, .7), (326, 88, .7)): im = glow(im, ex, ey, 3.2 * k, (255, 60, 30), 1.3)
-    for n, x, y, f in (('Skeleton Guard', 118, 330, 0), ('Skeleton Guard', 522, 330, 1)): im = put(im, sprite('SkG', fighter(n), 122, 34), x, y, bool(f))
     L = []
-    for x in (170, 470): im = over(im, C(50, 38, 34), np.maximum(rect(x - 4, 134, x + 4, 172), rect(x - 9, 142, x + 9, 146))); im = flame(im, x, 130, 1.5); L.append((x, 130, 150, (255, 150, 66), 1.35))
+    for x in (170, 470): im = over(im, C(50, 38, 34), np.maximum(rect(x - 4, 66, x + 4, 104), rect(x - 9, 74, x + 9, 78))); im = flame(im, x, 62, 1.5); L.append((x, 62, 150, (255, 150, 66), 1.35))
+    for n, x, y, f in (('Skeleton Guard', 118, 330, 0), ('Skeleton Guard', 522, 330, 1)): im = put(im, sprite('SkG', fighter(n), 122, 34), x, y, bool(f))
     return vig(light(im, (.3, .29, .38), L), .5)
 def boss():
     im = stones((92, 68, 72)); im = floor(im, 258, (92, 70, 70), 'tile', (70, 52, 56)); im = glow(im * .8, 320, 170, 220, (190, 30, 16), .5); sh = sprite('BossS', fighter('Ironhide Minotaur', 0), 150, 0); im = put(im, sh, 320, 338, shadow=.7, tint=(.16, .1, .14))

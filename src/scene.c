@@ -490,7 +490,7 @@ int scene_picture(const char *name, const char *caption)
     strip_pipes(caption ? caption : "", t, sizeof t);
     term_init();
     if (hd) {
-        scr_center(11, "...", ATTR(DGRAY, BLACK));
+        scr_center(11, "Bringing in the picture...", ATTR(DGRAY, BLACK));
         scr_flush();
         if (!art_send(id)) { caps_hd_fail(); hd = 0; }
         scr_fill(1, 11, 80, 1, ' ', 7);

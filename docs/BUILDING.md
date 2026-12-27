@@ -4,10 +4,11 @@ RDQ3 is a standard CMake project in C99. OpenDoors is vendored under
 `third_party/OpenDoors/` (a plain copy, nothing to initialize) and is built as
 part of the same CMake run.
 
-The bundled copy is OpenDoors commit `2325949` with one fix applied,
-`patches/opendoors-telnet-cr.patch` (Enter needed twice over telnet sockets).
-If you replace `third_party/OpenDoors` with a fresh checkout, apply it with
-`git apply ../../patches/opendoors-telnet-cr.patch` from inside that folder.
+The bundled copy is OpenDoors commit `2325949` with two fixes applied:
+`patches/opendoors-telnet-cr.patch` (Enter needed twice over telnet sockets)
+and `patches/opendoors-send-stall.patch` (output was cut off when a caller's
+line paused for a second). If you replace `third_party/OpenDoors` with a fresh
+checkout, apply both with `git apply` from inside that folder.
 
 Requirements: CMake 3.20+ and a C99 compiler. `util/build_all.sh` builds all
 four release targets from Linux, and `util/make_release.sh` packages them

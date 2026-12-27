@@ -7,7 +7,7 @@ set -euo pipefail
 # doesn't exist is skipped, not an error, so this also works for a
 # partial release.
 
-VER="${1:-rdq3_v2.1.1}"
+VER="${1:-rdq3_v2.1.2}"
 RELROOT="release/$VER"
 rm -rf "$RELROOT"
 mkdir -p "$RELROOT"
@@ -30,6 +30,7 @@ package_platform() {
     cp -f cfg/rdq3.cfg.example "$pkgdir/cfg/"
     cp -f docs/*.md "$pkgdir/docs/" 2>/dev/null || true
     cp -f third_party/OpenDoors/LICENSE "$pkgdir/docs/OPENDOORS-LICENSE.txt"
+    cp -f LICENSE "$pkgdir/"
     # Per-platform FILE_ID.DIZ so a file-area listing shows which OS/
     # architecture this specific archive is for, not just the
     # filename -- falls back to the generic one if a platform-specific
