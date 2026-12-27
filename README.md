@@ -146,5 +146,12 @@ command; see [docs/INTERBBS_SETUP.md](docs/INTERBBS_SETUP.md).
 
 ## License
 
-RDQ3 is built on OpenDoors (https://github.com/RealDeuce/OpenDoors); its
+RDQ3 is released under the MIT license, copyright (c) 2026 Jerry Reed
+(StingRay): see [LICENSE](LICENSE).
+
+The ANSI art by cozmo of Lunatics Unleashed BBS (the title screen, the Town
+Square menu and the armory) belongs to cozmo and isn't covered by the MIT
+license: ask cozmo before using it anywhere else.
+
+It is built on OpenDoors (https://github.com/RealDeuce/OpenDoors); its
 license is included as `docs/OPENDOORS-LICENSE.txt` in each release.
