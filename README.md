@@ -6,7 +6,7 @@
 
 <img width="1338" height="883" alt="image" src="https://github.com/user-attachments/assets/90df1e39-adce-470a-a9b5-106cca93fd43" />
 
-# Red Dragon Quest III (RDQ3) 2.1.2
+# Red Dragon Quest III (RDQ3) 2.1.3
 
 A fantasy adventure door game for BBSes. Each player creates a hero, gets 20
 fights a day, and works up through twelve levels by hunting in the Dark
@@ -38,6 +38,12 @@ Builds are provided for Linux x86-64 (static), Raspberry Pi / ARM64 Linux
 (static), Windows 64-bit and 32-bit, FreeBSD and macOS. RDQ3 works with any BBS that
 launches native doors with a DOOR32.SYS or DOOR.SYS drop file (Synchronet,
 Mystic, ANetBBS and most others).
+
+## What's new in 2.1.3
+
+- **Synchronet sysops can install it with one command**: the package now has an
+  `install-xtrn.ini`. See [the install guide](docs/INSTALLATION.md). Thanks to Rob Swindell for
+  suggesting it.
 
 ## What's new in 2.1.2
 

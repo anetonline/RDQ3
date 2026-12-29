@@ -1,4 +1,4 @@
-# Installing RDQ3 2.1.2
+# Installing RDQ3 2.1.3
 
 RDQ3 is a native door for any BBS that can launch an external program with a
 `DOOR32.SYS` or `DOOR.SYS` drop file: Synchronet, Mystic, ANetBBS and most
@@ -7,12 +7,12 @@ machine:
 
 | BBS machine | Archive |
 |---|---|
-| Linux x86-64 (any distribution) | `rdq3_v2.1.2_linux-x64-static.tar.gz` |
-| Raspberry Pi / ARM64 Linux (64-bit OS) | `rdq3_v2.1.2_linux-arm64-pi.tar.gz` |
-| Windows 64-bit | `rdq3_v2.1.2_win64.zip` |
-| Windows 32-bit | `rdq3_v2.1.2_win32.zip` |
-| FreeBSD 14 or newer, 64-bit | `rdq3_v2.1.2_freebsd-x64.tar.gz` |
-| macOS 11 or newer, Apple silicon or Intel | `rdq3_v2.1.2_macos.tar.gz` |
+| Linux x86-64 (any distribution) | `rdq3_v2.1.3_linux-x64-static.tar.gz` |
+| Raspberry Pi / ARM64 Linux (64-bit OS) | `rdq3_v2.1.3_linux-arm64-pi.tar.gz` |
+| Windows 64-bit | `rdq3_v2.1.3_win64.zip` |
+| Windows 32-bit | `rdq3_v2.1.3_win32.zip` |
+| FreeBSD 14 or newer, 64-bit | `rdq3_v2.1.3_freebsd-x64.tar.gz` |
+| macOS 11 or newer, Apple silicon or Intel | `rdq3_v2.1.3_macos.tar.gz` |
 
 The Linux, Pi and FreeBSD builds are fully static: no libraries to install. The
 Windows builds need only what every Windows 7 or later system already has.
@@ -39,11 +39,23 @@ refuses to open it after a download, run this once in its folder:
 
 ### Synchronet
 
-In SCFG, External Programs, add a program:
+**The quick way:** put the files in `xtrn/rdq3`, go to Synchronet's `exec`
+directory and run (`./jsexec` on Linux and other Unix systems)
 
-- Command line: `/sbbs/xtrn/rdq3/rdq3 -D %f`
-  (Windows: `C:\sbbs\xtrn\rdq3\rdq3.exe -D %f`)
-- Start-up directory: the door's folder
+    jsexec install-xtrn.js ../xtrn/rdq3
+
+or, as sysop while online, `;exec ?install-xtrn ../xtrn/rdq3`. It reads the
+door's `install-xtrn.ini`, asks which section you want it in, and adds it with
+the settings below. If Red Dragon Quest III is already on your menu you don't need this:
+just replace the program.
+
+**By hand**, in SCFG > External Programs > Online Programs:
+
+- Internal code: `RDQ3`
+- Start-up directory: `../xtrn/rdq3`
+- Command line: `rdq3%. -D %f` (Synchronet turns `%.` into `.exe` on Windows
+  and into nothing elsewhere)
+- Multiple concurrent users: Yes
 - Native executable: Yes
 - Drop file: DOOR32.SYS or DOOR.SYS (both work)
 
