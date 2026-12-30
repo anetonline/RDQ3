@@ -71,6 +71,12 @@ void ui_stop(void)
  * codes there as raw text. */
 static void out(const char *s)
 {
+#ifdef _WIN32
+    /* not od_disp_emu() for a caller: it also draws all of it in the window on
+     * the BBS computer, letter by letter, and the caller waits for that */
+    if (od_control.baud) od_disp(s, (INT)strlen(s), FALSE);
+    else
+#endif
     od_disp_emu(s, TRUE);
 }
 

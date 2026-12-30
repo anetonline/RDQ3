@@ -50,10 +50,17 @@ static void sweep_stale(const char *dir, const char *suffix)
     closedir(d);
 }
 
+/* a caller on a socket whose speed is 0: OpenDoors would take that for a local
+ * session, and the caller would see nothing */
+static int no_speed(const char *l1, const char *l2, const char *l3)
+{
+    return atoi(l1) == 2 && atoi(l2) > 0 && atoi(l3) == 0;
+}
+
 static int needs_fixing(const char *path)
 {
     FILE *f;
-    char l1[64], l2[64];
+    char l1[64], l2[64], l3[64];
     size_t n = strlen(path);
     int ok;
     /* DOOR32.SYS only: a DOOR.SYS starts "COM0:", which reads as 0, and must
@@ -62,8 +69,10 @@ static int needs_fixing(const char *path)
     f = fopen(path, "r");
     if (!f) return 0;
     ok = fgets(l1, sizeof l1, f) && fgets(l2, sizeof l2, f);
+    if (!ok || !fgets(l3, sizeof l3, f)) l3[0] = 0;
     fclose(f);
     if (!ok) return 0;
+    if (no_speed(l1, l2, l3)) return 1;
     if (n >= sizeof od_control.info_path) return 1;
     if (atoi(l2) < 0) return 1;
 #ifdef _WIN32
@@ -75,10 +84,12 @@ static int needs_fixing(const char *path)
 static int write_fixed(const char *src)
 {
     FILE *in = fopen(src, "r"), *out;
-    char line[256], l1[64] = "", l2[64] = "";
-    int n = 0, local;
+    char line[256], l1[64] = "", l2[64] = "", l3[64] = "";
+    int n = 0, local, slow;
     if (!in) return 0;
     if (!fgets(l1, sizeof l1, in) || !fgets(l2, sizeof l2, in)) { fclose(in); return 0; }
+    if (!fgets(l3, sizeof l3, in)) l3[0] = 0;
+    slow = no_speed(l1, l2, l3);
     local = atoi(l2) < 0;                             /* a real handle is never touched */
 #ifdef _WIN32
     if (atoi(l1) == 0) local = 1;
@@ -93,7 +104,8 @@ static int write_fixed(const char *src)
     if (!out) { fclose(in); g_fixed_dropfile[0] = 0; return 0; }
     while (fgets(line, sizeof line, in)) {
         n++;
-        if (!local) fputs(line, out);
+        if (slow && n == 3) fputs("38400\n", out);
+        else if (!local) fputs(line, out);
         else if (n == 1 || n == 2) fputs("0\n", out);
 #ifdef _WIN32
         else if (n == 3) fputs("0\n", out);

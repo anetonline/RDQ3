@@ -1,4 +1,4 @@
-# Installing RDQ3 2.1.3
+# Installing RDQ3 2.1.4
 
 RDQ3 is a native door for any BBS that can launch an external program with a
 `DOOR32.SYS` or `DOOR.SYS` drop file: Synchronet, Mystic, ANetBBS and most
@@ -7,12 +7,12 @@ machine:
 
 | BBS machine | Archive |
 |---|---|
-| Linux x86-64 (any distribution) | `rdq3_v2.1.3_linux-x64-static.tar.gz` |
-| Raspberry Pi / ARM64 Linux (64-bit OS) | `rdq3_v2.1.3_linux-arm64-pi.tar.gz` |
-| Windows 64-bit | `rdq3_v2.1.3_win64.zip` |
-| Windows 32-bit | `rdq3_v2.1.3_win32.zip` |
-| FreeBSD 14 or newer, 64-bit | `rdq3_v2.1.3_freebsd-x64.tar.gz` |
-| macOS 11 or newer, Apple silicon or Intel | `rdq3_v2.1.3_macos.tar.gz` |
+| Linux x86-64 (any distribution) | `rdq3_v2.1.4_linux-x64-static.tar.gz` |
+| Raspberry Pi / ARM64 Linux (64-bit OS) | `rdq3_v2.1.4_linux-arm64-pi.tar.gz` |
+| Windows 64-bit | `rdq3_v2.1.4_win64.zip` |
+| Windows 32-bit | `rdq3_v2.1.4_win32.zip` |
+| FreeBSD 14 or newer, 64-bit | `rdq3_v2.1.4_freebsd-x64.tar.gz` |
+| macOS 11 or newer, Apple silicon or Intel | `rdq3_v2.1.4_macos.tar.gz` |
 
 The Linux, Pi and FreeBSD builds are fully static: no libraries to install. The
 Windows builds need only what every Windows 7 or later system already has.
