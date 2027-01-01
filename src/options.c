@@ -28,7 +28,7 @@ void options_menu(void)
         snprintf(t, sizeof t, "Display   |15%s|07", caps_color_name((int)p->display)); opt('D', t);
         snprintf(t, sizeof t, "Pictures  |15%s|07", !pictures ? "ANSI, and battles as text |08(the rest need 256 colors)" : (p->options & OPT_PLAIN) ? "off" : "on"); opt('P', t);
         snprintf(t, sizeof t, "Sound     |15%s|07", !snd_kind() ? "|08SyncTERM only" : (p->options & OPT_NO_SOUND) ? "off" : "on"); opt('S', t);
-        snprintf(t, sizeof t, "Music     |15%s|07", !snd_music_ok() ? "|08SyncTERM 2.0 only" : (p->options & OPT_NO_MUSIC) ? "off" : "on"); opt('M', t);
+        snprintf(t, sizeof t, "Music     |15%s|07", !snd_music_ok() ? "|08needs SyncTERM 2.0 or RGTerm" : (p->options & OPT_NO_MUSIC) ? "off" : "on"); opt('M', t);
         opt('R', "Return to town");
         if (why) say("\n  |14%s|07\n", why);
         say("\n |15Your choice|08:|07 ");

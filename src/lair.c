@@ -47,12 +47,25 @@ static void wild_dragon(void)
 
 static void win_game(Player *p)
 {
+    int reborn = !strcasecmp(cfg_str("win_mode", "lock"), "reborn");
+    /* everything that counts comes first and is saved at once: a hero who hangs
+     * up on the pages below has won exactly as much as one who reads them */
     p->dragon_kills++;
-    snd_music(MUS_TITLE);
-    check_achievements(p);
     hof_add(p);
     news("|14%s|14 HAS SLAIN THE RED DRAGON!|07 The realm rejoices!", p->name);
     hub_report(p);
+    if (reborn) {
+        uint32_t kills = p->dragon_kills;
+        p->quest_day = 0;                             /* new quests, for a level 1 hero */
+        p->level = 1; p->exp = 0; p->gold = 500; p->bank = 0;
+        p->max_hp = 24 + 10 * kills; p->hp = p->max_hp;
+        p->str = 10 + 2 * kills; p->def = 2 + kills; p->agi = 10;
+        p->weapon = p->armor = 0; p->floor = p->deepest = 0; p->bosses = 0;
+    } else game_set_won(p);
+    db_save(p);
+    snd_music(MUS_TITLE);
+    check_achievements(p);
+    db_save(p);
     snd_sfx(SFX_CHEER);
     place_page("victory", "The Red Dragon is dead");
     cls();
@@ -60,23 +73,9 @@ static void win_game(Player *p)
     say("   |07Silence -- then, far below, the bells of every town begin to ring.\n");
     say("   |07Your name will be sung for a hundred years.\n\n");
     say("   |15You have won Red Dragon Quest III.|07\n");
-    if (!strcasecmp(cfg_str("win_mode", "lock"), "reborn")) {
-        uint32_t kills = p->dragon_kills, ach = p->achievements, gems = p->gems, etot = p->exp_total;
-        Player fresh = *p;
-        say("\n   |07Legends never truly end. You wake in a peasant's cot, with only a scar\n"
-            "   |07and a feeling of destiny... |15(your hero starts again, a little stronger)|07\n");
-        fresh.quest_day = 0;                          /* new quests, for a level 1 hero */
-        fresh.level = 1; fresh.exp = 0; fresh.gold = 500; fresh.bank = 0;
-        fresh.max_hp = 24 + 10 * kills; fresh.hp = fresh.max_hp;
-        fresh.str = 10 + 2 * kills; fresh.def = 2 + kills; fresh.agi = 10;
-        fresh.weapon = fresh.armor = 0; fresh.floor = fresh.deepest = 0; fresh.bosses = 0;
-        fresh.dragon_kills = kills; fresh.achievements = ach; fresh.gems = gems; fresh.exp_total = etot;
-        *p = fresh;
-    } else {
-        game_set_won(p);
-        say("\n   |07The game is over for everyone until your sysop starts a new one.\n");
-    }
-    db_save(p);
+    if (reborn) say("\n   |07Legends never truly end. You wake in a peasant's cot, with only a scar\n"
+                    "   |07and a feeling of destiny... |15(your hero starts again, a little stronger)|07\n");
+    else say("\n   |07The game is over for everyone until your sysop starts a new one.\n");
     pausekey();
 }
 

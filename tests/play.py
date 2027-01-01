@@ -12,6 +12,7 @@ prefix: tests/play.py arch -x86_64 ./rdq3"""
 import fnmatch, atexit, base64, os, random, re, select, shutil, socket, struct, subprocess, sys, tempfile, threading, time
 
 APC, ST = b"\x1b_SyncTERM:", b"\x1b\\"
+REV, VER = (b"1;333", b"RGTERM v1.17 (Linux)") if os.environ.get("PLAY_AS") == "rgterm" else (b"1;332", b"SyncTERM 1.10a") if os.environ.get("PLAY_AS") == "1.10" else (b"2;0", b"SyncTERM 2.0")      # who answers
 FIELDS = ("flags cls level exp gold bank gems hp max_hp str def agi weapon armor potions elixirs bombs keys day fights_left "
           "pvp_left jousts_left skill_left master_tried wrestled revives_today champ_tried death_day floor deepest bosses companion "
           "companion_day guild_id").split()
@@ -69,15 +70,18 @@ class Call:
             elif not self.hd:
                 continue
             elif end == b"c" and pre == b"":
-                out += b"\x1b[=67;84;101;114;109;2;0c"
+                out += b"\x1b[=67;84;101;114;109;%sc" % REV
             elif end == b"c" and pre == b"<":
                 out += b"\x1b[<0;1;2;3;4;6;7c"
+            elif end == b"n" and pre == b"=" and arg == b"3":
+                out += b"\x1b[=3;%d;%dn" % (self.hd[1], self.hd[0])
             elif end == b"t" and arg == b"16":
-                out += b"\x1b[6;%d;%dt" % (self.hd[1], self.hd[0])
+                if VER != b"SyncTERM 1.10a":               # it has no answer to this one
+                    out += b"\x1b[6;%d;%dt" % (self.hd[1], self.hd[0])
             elif apc and apc.startswith(b"SyncTERM:"):
                 part = apc.split(b";")
                 if apc == b"SyncTERM:VER":
-                    out += APC + b"VER;SyncTERM 2.0" + ST
+                    out += APC + b"VER;" + VER + ST
                 elif apc == b"SyncTERM:Q;JXL":
                     out += b"\x1b[=1;1-n"
                 elif part[0] == b"SyncTERM:C" and part[1] == b"L":
@@ -287,6 +291,40 @@ def checks(cmd):
         sys.exit("FAILED: the letters read should go, the late one stay")
     print("  ok: read letters gone, the late one kept")
     c.hang_up()
+    for mode in "reborn", "lock":
+        print("hanging up on the victory page, win_mode=%s" % mode)
+        h2 = new_home("win_mode=%s\n" % mode)
+        c = join(cmd, h2)
+        c.key(b"X")
+        time.sleep(1)
+        c.hang_up()
+        hero(h2, level=12, exp=5000, gold=9000, bank=70000, hp=60000, max_hp=60000, agi=250, fights_left=50, flags=0, **{"str": 60000})
+        c = back(cmd, h2, user="Tester")
+        c.key(b"L")
+        for _ in range(4):
+            c.pump(1.5)
+            if "Challenge the Red" in c.text():
+                break
+            c.key(b" ")
+        c.key(b"C")
+        c.until("Are you ready", 10, "at the cave")
+        c.key(b"Y")
+        c.until("press a key", 15, "the dragon wakes")
+        c.key(b" ")
+        c.until("ttack", 30, "the fight")
+        c.key(b"A")
+        c.until("Achievement unlocked|crashes to the earth|Dragon is dead", 30, "the dragon falls")
+        c.hang_up()
+        h, won = hero(h2), os.path.join(h2, "data")
+        fame = [f for f in os.listdir(won) if "fame" in f or "hof" in f]
+        lines = sum(len(open(os.path.join(won, f)).readlines()) for f in fame)
+        if lines != 1:
+            sys.exit("FAILED: one line in the Hall of Fame, not %d: %s" % (lines, os.listdir(won)))
+        if mode == "reborn" and (h["level"], h["bank"], h["str"]) != (1, 0, 12):
+            sys.exit("FAILED: the winner kept the old hero: %s" % h)
+        if mode == "lock" and "winner.txt" not in os.listdir(won):
+            sys.exit("FAILED: the game isn't over: %s" % os.listdir(won))
+        print("  ok: won once, and it counts in full")
     print("a long path to DOOR32.SYS")
     c = back(cmd, home, deep="d" * 70 + "/")
     c.hang_up()
@@ -310,8 +348,8 @@ def checks(cmd):
             c.key(k)
             c.until("ttack.*un|press a key", 20, "a blow")
         c.until(lambda: c.draws > 40, 30, "pictures drawn, all of them inside the scene")
-        if not any(n.endswith(b".mid") for n in c.sent):
-            c.fail("no music")
+        if any(n.endswith(b".mid") for n in c.sent) == (VER == b"SyncTERM 1.10a"):    # 1.10 has no MIDI
+            c.fail("music sent to a SyncTERM 1.10" if VER == b"SyncTERM 1.10a" else "no music")
         if not c.sounds:
             c.fail("no sound effects")
         c.hang_up()

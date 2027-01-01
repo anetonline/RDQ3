@@ -57,9 +57,9 @@ you're dead. Hanging up on a duel counts as running away.
 ### Pictures, music and sound
 
 With 256 colors or more, places, battles and jousts are shown as pictures: in full HD in
-**SyncTERM 2.0** (in a window, Screen Mode 80x25), and in blocks of color in
+**SyncTERM 1.10 or newer** (in a window, Screen Mode 80x25) and **RGTerm**, and in blocks of color in
 other terminals. SyncTERM also plays sound effects (1.10 and later) and music
-(2.0). The first time you meet a foe in HD its picture is sent to your
+(2.0), and RGTerm plays both. The first time you meet a foe in HD its picture is sent to your
 SyncTERM, which keeps it for next time. **O** in town has the settings, and
 tells you if something is keeping HD off.
 

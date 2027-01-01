@@ -7,7 +7,7 @@
 <img width="1338" height="883" alt="image" src="https://github.com/user-attachments/assets/90df1e39-adce-470a-a9b5-106cca93fd43" />
 
 
-# Red Dragon Quest III (RDQ3) 2.1.4
+# Red Dragon Quest III (RDQ3) 2.1.5
 
 A fantasy adventure door game for BBSes. Each player creates a hero, gets 20
 fights a day, and works up through twelve levels by hunting in the Dark
@@ -39,6 +39,14 @@ Builds are provided for Linux x86-64 (static), Raspberry Pi / ARM64 Linux
 (static), Windows 64-bit and 32-bit, FreeBSD and macOS. RDQ3 works with any BBS that
 launches native doors with a DOOR32.SYS or DOOR.SYS drop file (Synchronet,
 Mystic, ANetBBS and most others).
+
+## What's new in 2.1.5
+
+- HD now works in SyncTERM 1.10a and in RGTerm too, not only in SyncTERM 2.0.
+- Beating the Red Dragon is saved at once, so a line that drops on the victory page
+  changes nothing.
+- On a slow line a caller no longer misses out on HD, sound and music because the
+  terminal's answer came late.
 
 ## What's new in 2.1.4
 
@@ -72,7 +80,7 @@ Mystic, ANetBBS and most others).
 - **Battles you can see.** Your hero (warrior, rogue or mage, man or woman)
   faces every one of the game's 100-odd monsters, masters, bosses and dragons,
   with sword blows, spells, bombs, arrows and dragon fire, in the forest, the
-  dungeon, the Red Dragon's lair and more. In **HD** in SyncTERM 2.0, and in
+  dungeon, the Red Dragon's lair and more. In **HD** in SyncTERM 1.10 or newer and RGTerm, and in
   24-bit color or 256 colors in any terminal that has them. Everyone else gets
   the classic text fight.
 - **A picture for every place**: the tavern, the casino, the dungeon gate, the
